@@ -1,7 +1,8 @@
 -- Automater (Siemens vending refill). Lives in Krarim's Supabase project (where Rimbak lives
--- in schema rimbak since 2026-12-06), own tables only. Admin = rimbak.is_admin() (Krarim has no public.is_admin()).
+-- in schema rimbak since 2026-12-06), own tables only. Admins log in with a Siemens account and are
+-- listed in public.automat_admins (supabase/siemens-admin.sql, run 2026-12-06).
 -- Everyone with the link may read products and read, create and delete receipts (Christian, 2026-12-05).
--- Only the Rimbak admin (rimbak.is_admin(), Christian) may change products and images.
+-- Only accounts in automat_admins (public.automat_is_admin()) may change products and images.
 begin;
 
 create table public.automat_products (
@@ -26,6 +27,24 @@ create table public.automat_receipts (
   )
 );
 
+create table public.automat_admins (
+  user_id uuid primary key references auth.users (id) on delete cascade,
+  created_at timestamptz not null default now()
+);
+alter table public.automat_admins enable row level security;  -- no policies: only read through the function below
+
+create function public.automat_is_admin()
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select exists (select 1 from public.automat_admins a where a.user_id = auth.uid());
+$$;
+revoke all on function public.automat_is_admin() from public;
+grant execute on function public.automat_is_admin() to anon, authenticated;
+
 alter table public.automat_products enable row level security;
 alter table public.automat_receipts enable row level security;
 
@@ -35,9 +54,9 @@ grant select, insert on public.automat_receipts to anon, authenticated;
 grant delete on public.automat_receipts to anon, authenticated;
 
 create policy "automat products readable" on public.automat_products for select using (true);
-create policy "automat products admin insert" on public.automat_products for insert to authenticated with check (rimbak.is_admin());
-create policy "automat products admin update" on public.automat_products for update to authenticated using (rimbak.is_admin()) with check (rimbak.is_admin());
-create policy "automat products admin delete" on public.automat_products for delete to authenticated using (rimbak.is_admin());
+create policy "automat products admin insert" on public.automat_products for insert to authenticated with check (public.automat_is_admin());
+create policy "automat products admin update" on public.automat_products for update to authenticated using (public.automat_is_admin()) with check (public.automat_is_admin());
+create policy "automat products admin delete" on public.automat_products for delete to authenticated using (public.automat_is_admin());
 
 create policy "automat receipts readable" on public.automat_receipts for select using (true);
 create policy "automat receipts insert" on public.automat_receipts for insert with check (created_at > now() - interval '5 minutes' and created_at < now() + interval '5 minutes');
@@ -46,9 +65,9 @@ create policy "automat receipts delete" on public.automat_receipts for delete us
 -- Pictures: public bucket, only the admin uploads or deletes.
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
 values ('automater', 'automater', true, 2097152, array['image/jpeg', 'image/png', 'image/webp']);
-create policy "automater images admin insert" on storage.objects for insert to authenticated with check (bucket_id = 'automater' and rimbak.is_admin());
-create policy "automater images admin update" on storage.objects for update to authenticated using (bucket_id = 'automater' and rimbak.is_admin());
-create policy "automater images admin delete" on storage.objects for delete to authenticated using (bucket_id = 'automater' and rimbak.is_admin());
+create policy "automater images admin insert" on storage.objects for insert to authenticated with check (bucket_id = 'automater' and public.automat_is_admin());
+create policy "automater images admin update" on storage.objects for update to authenticated using (bucket_id = 'automater' and public.automat_is_admin());
+create policy "automater images admin delete" on storage.objects for delete to authenticated using (bucket_id = 'automater' and public.automat_is_admin());
 
 insert into public.automat_products (group_name, name, category, sort, color, image_url) values
 ('Ice tea','Lemon','drikke',10,'#f2d230','img/ice-tea-lemon.jpg'),

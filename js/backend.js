@@ -71,16 +71,16 @@ export async function signIn(name, password) {
 
 export async function signOut() {
   if (demo) return;
-  await (await client()).auth.signOut({ scope: 'local' });   // only this device, never Rimbak's other sessions
+  await (await client()).auth.signOut({ scope: 'local' });   // only this device
 }
 
-// true when signed in as Rimbak's admin, false when signed out or a normal member.
+// true when signed in with an account listed in automat_admins, false otherwise.
 export async function amAdmin() {
   if (demo) return sessionStorage.getItem('automater-demo-admin') === '1';
   const c = await client();
   const { data } = await c.auth.getSession();
   if (!data.session) return false;
-  const { data: ok, error } = await c.schema('rimbak').rpc('is_admin');
+  const { data: ok, error } = await c.rpc('automat_is_admin');
   return !error && ok === true;
 }
 export const demoAdmin = on => sessionStorage.setItem('automater-demo-admin', on ? '1' : '0');

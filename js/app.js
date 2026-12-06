@@ -167,7 +167,7 @@ async function renderEdit(editId) {
     $('#view').innerHTML = `
       <form class="login">
         <h2>Rediger varer</h2>
-        <div class="when">Log ind med din Rimbak-konto. Kun admin kan redigere.</div>
+        <div class="when">Log ind med Siemens-kontoen.</div>
         <input name="name" placeholder="Navn" autocomplete="username" required>
         <input name="pw" type="password" placeholder="Adgangskode" autocomplete="current-password" required>
         <button class="primary">Log ind</button>
