@@ -432,7 +432,7 @@ window.addEventListener('hashchange', () => { if (updatePending && !editing()) {
   $('#demo').hidden = !db.isDemo;
   try {
     await reload();
-    admin = await db.amAdmin();
+    admin = await db.amAdmin().catch(() => false);   // no signal: just not admin right now
   } catch (e) {
     $('#view').innerHTML = `<div class="empty">Kunne ikke hente varerne: ${esc(e.message)}</div>`;
     return;

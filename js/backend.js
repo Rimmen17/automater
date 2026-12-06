@@ -31,34 +31,48 @@ function check({ data, error }) {
 
 export const isDemo = demo;
 
+// Products are shared (Supabase). The last list fetched is kept on the phone, so the app still
+// shows the products when there is no signal.
+const PRODUCTS_CACHE = 'automater-products-cache';
 export async function listProducts() {
   if (demo) return (await demoState()).products;
-  return check(await (await client()).from('automat_products').select('*').order('sort'));
+  try {
+    const rows = check(await (await client()).from('automat_products').select('*').order('sort'));
+    localStorage.setItem(PRODUCTS_CACHE, JSON.stringify(rows));
+    return rows;
+  } catch (e) {
+    const cached = JSON.parse(localStorage.getItem(PRODUCTS_CACHE) || 'null');
+    if (cached) return cached;
+    throw e;
+  }
 }
 
+// Receipts live only on this phone (Christian, 2026-12-06: one person fills the machines), newest
+// first, at most 200. No signal needed to make, read, tick or delete them.
+const RECEIPTS_KEY = 'automater-receipts';
+const MAX_RECEIPTS = 200;
+const loadReceipts = () => JSON.parse(localStorage.getItem(RECEIPTS_KEY) || '[]');
+const saveReceipts = list => localStorage.setItem(RECEIPTS_KEY, JSON.stringify(list.slice(0, MAX_RECEIPTS)));
+
 export async function createReceipt(items) {
-  if (demo) {
-    const s = await demoState();
-    const r = { id: 'r' + Date.now(), created_at: new Date().toISOString(), items };
-    s.receipts.unshift(r); demoSave(s); return r;
-  }
-  return check(await (await client()).from('automat_receipts').insert({ items }).select().single());
+  const id = (crypto.randomUUID ? crypto.randomUUID() : 'r' + Date.now() + Math.random().toString(36).slice(2, 8));
+  const r = { id, created_at: new Date().toISOString(), items };
+  saveReceipts([r, ...loadReceipts()]);
+  return r;
 }
 
 export async function listReceipts(limit = 40) {
-  if (demo) return (await demoState()).receipts.slice(0, limit);
-  return check(await (await client()).from('automat_receipts').select('*').order('created_at', { ascending: false }).limit(limit));
+  return loadReceipts().slice(0, limit);
 }
 
 export async function getReceipt(id) {
-  if (demo) return (await demoState()).receipts.find(r => r.id === id) || null;
-  return check(await (await client()).from('automat_receipts').select('*').eq('id', id).maybeSingle());
+  return loadReceipts().find(r => r.id === id) || null;
 }
 
 export async function deleteReceipt(id) {
-  if (demo) { const s = await demoState(); s.receipts = s.receipts.filter(r => r.id !== id); demoSave(s); return; }
-  const rows = check(await (await client()).from('automat_receipts').delete().eq('id', id).select('id'));
-  if (!rows.length) throw new Error('Kvitteringen blev ikke slettet.');
+  const list = loadReceipts();
+  if (!list.some(r => r.id === id)) throw new Error('Kvitteringen findes ikke.');
+  saveReceipts(list.filter(r => r.id !== id));
 }
 
 // ---- Admin ----

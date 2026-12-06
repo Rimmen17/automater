@@ -1,7 +1,8 @@
 -- Automater (Siemens vending refill). Lives in Krarim's Supabase project (where Rimbak lives
 -- in schema rimbak since 2026-12-06), own tables only. Admins log in with an Onterra account and are
 -- listed in public.automat_admins (supabase/admin-accounts.sql, run 2026-12-06).
--- Everyone with the link may read products and read, create and delete receipts (Christian, 2026-12-05).
+-- Everyone with the link may read products. Receipts live only on the phone (Christian, 2026-12-06),
+-- so there is no receipts table (removed by supabase/drop-receipts.sql).
 -- Only accounts in automat_admins (public.automat_is_admin()) may change products and images.
 begin;
 
@@ -15,16 +16,6 @@ create table public.automat_products (
   image_url text check (char_length(image_url) <= 500),
   active boolean not null default true,
   created_at timestamptz not null default now()
-);
-
-create table public.automat_receipts (
-  id uuid primary key default gen_random_uuid(),
-  created_at timestamptz not null default now(),
-  items jsonb not null check (
-    jsonb_typeof(items) = 'array'
-    and jsonb_array_length(items) between 1 and 200
-    and pg_column_size(items) < 30000
-  )
 );
 
 create table public.automat_admins (
@@ -46,21 +37,14 @@ revoke all on function public.automat_is_admin() from public;
 grant execute on function public.automat_is_admin() to anon, authenticated;
 
 alter table public.automat_products enable row level security;
-alter table public.automat_receipts enable row level security;
 
 grant select on public.automat_products to anon, authenticated;
 grant insert, update, delete on public.automat_products to authenticated;
-grant select, insert on public.automat_receipts to anon, authenticated;
-grant delete on public.automat_receipts to anon, authenticated;
 
 create policy "automat products readable" on public.automat_products for select using (true);
 create policy "automat products admin insert" on public.automat_products for insert to authenticated with check (public.automat_is_admin());
 create policy "automat products admin update" on public.automat_products for update to authenticated using (public.automat_is_admin()) with check (public.automat_is_admin());
 create policy "automat products admin delete" on public.automat_products for delete to authenticated using (public.automat_is_admin());
-
-create policy "automat receipts readable" on public.automat_receipts for select using (true);
-create policy "automat receipts insert" on public.automat_receipts for insert with check (created_at > now() - interval '5 minutes' and created_at < now() + interval '5 minutes');
-create policy "automat receipts delete" on public.automat_receipts for delete using (true);
 
 -- Pictures: public bucket, only the admin uploads or deletes.
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
