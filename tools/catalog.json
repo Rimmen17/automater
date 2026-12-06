@@ -1,0 +1,508 @@
+[
+ {
+  "g": "Ice tea",
+  "c": "drikke",
+  "items": [
+   [
+    "Lemon",
+    "Lipton ice tea lemon"
+   ],
+   [
+    "Peach",
+    "Lipton ice tea peach"
+   ]
+  ]
+ },
+ {
+  "g": "Fisherman's Friend",
+  "c": "slik",
+  "items": [
+   [
+    "Hvid",
+    "Fisherman's Friend original extra strong"
+   ],
+   [
+    "Blå",
+    "Fisherman's Friend mint"
+   ],
+   [
+    "Grøn",
+    "Fisherman's Friend spearmint"
+   ],
+   [
+    "Sort",
+    "Fisherman's Friend salmiak"
+   ]
+  ]
+ },
+ {
+  "g": "Corny Big",
+  "c": "slik",
+  "items": [
+   [
+    "Brun",
+    "Corny big chocolate"
+   ],
+   [
+    "Gul",
+    "Corny big banana"
+   ],
+   [
+    "Orange",
+    "Corny big peanut"
+   ],
+   [
+    "Blå",
+    "Corny big milk"
+   ]
+  ]
+ },
+ {
+  "g": "Konfekt mix",
+  "c": "slik",
+  "items": [
+   [
+    "Original hit",
+    "Haribo original hit"
+   ],
+   [
+    "Klassisk mix",
+    "Haribo klassisk mix"
+   ],
+   [
+    "Lakrids",
+    "Haribo lakrids konfekt"
+   ],
+   [
+    "Dracula",
+    "Haribo dracula"
+   ]
+  ]
+ },
+ {
+  "g": "Chips",
+  "c": "slik",
+  "items": [
+   [
+    "Snack",
+    "Kims snack chips"
+   ],
+   [
+    "Ostepops",
+    "Kims ostepops"
+   ],
+   [
+    "American grill",
+    "Kims american grill"
+   ]
+  ]
+ },
+ {
+  "g": "Stimorol",
+  "c": "slik",
+  "items": [
+   [
+    "Lyserød",
+    "Stimorol wild cherry"
+   ],
+   [
+    "Sort",
+    "Stimorol original"
+   ],
+   [
+    "Rød",
+    "Stimorol wild strawberry"
+   ],
+   [
+    "Blå",
+    "Stimorol peppermint"
+   ],
+   [
+    "Grøn",
+    "Stimorol spearmint"
+   ]
+  ]
+ },
+ {
+  "g": "Vitamindrik",
+  "c": "drikke",
+  "items": [
+   [
+    "Gul",
+    "Vitamin well"
+   ],
+   [
+    "Orange",
+    "Vitamin well"
+   ],
+   [
+    "Lilla",
+    "Vitamin well"
+   ]
+  ]
+ },
+ {
+  "g": "Booster",
+  "c": "drikke",
+  "items": [
+   [
+    "Bister grøn",
+    "Faxe kondi booster energy"
+   ],
+   [
+    "Red berry",
+    "Faxe kondi booster red berry"
+   ],
+   [
+    "Citrusboost",
+    "Faxe kondi booster citrus"
+   ],
+   [
+    "Pineapple",
+    "Faxe kondi booster pineapple"
+   ],
+   [
+    "Twisted ice",
+    "Faxe kondi booster twisted ice"
+   ],
+   [
+    "Energi",
+    "Faxe kondi booster energy drink"
+   ],
+   [
+    "Lemon",
+    "Faxe kondi booster lemon"
+   ]
+  ]
+ },
+ {
+  "g": "Booster lille",
+  "c": "drikke",
+  "items": [
+   [
+    "Sort",
+    "Faxe kondi booster energy 250"
+   ],
+   [
+    "Uden sukker",
+    "Faxe kondi booster sugar free"
+   ],
+   [
+    "Med sukker",
+    "Faxe kondi booster energy"
+   ]
+  ]
+ },
+ {
+  "g": "Faxe Kondi Sport",
+  "c": "drikke",
+  "items": [
+   [
+    "Grøn",
+    "Faxe kondi sport"
+   ],
+   [
+    "Hvid",
+    "Faxe kondi sport"
+   ],
+   [
+    "Blå",
+    "Faxe kondi sport"
+   ]
+  ]
+ },
+ {
+  "g": "Egekilde",
+  "c": "drikke",
+  "items": [
+   [
+    "Citrus",
+    "Egekilde citrus"
+   ]
+  ]
+ },
+ {
+  "g": "Red Bull",
+  "c": "drikke",
+  "items": [
+   [
+    "Red Bull",
+    "Red bull energy drink"
+   ]
+  ]
+ },
+ {
+  "g": "Cocio",
+  "c": "drikke",
+  "items": [
+   [
+    "Cocio",
+    "Cocio"
+   ],
+   [
+    "Små brun",
+    "Cocio classic 27 cl"
+   ]
+  ]
+ },
+ {
+  "g": "Toffee og Dumle",
+  "c": "slik",
+  "items": [
+   [
+    "Toffee lakrids",
+    "toffee lakrids"
+   ],
+   [
+    "Dumle",
+    "Dumle"
+   ],
+   [
+    "Toffee blandet",
+    "toffee"
+   ]
+  ]
+ },
+ {
+  "g": "Tørst",
+  "c": "drikke",
+  "items": [
+   [
+    "Rød",
+    "Tørst"
+   ],
+   [
+    "Grøn",
+    "Tørst"
+   ],
+   [
+    "Lilla",
+    "Tørst"
+   ]
+  ]
+ },
+ {
+  "g": "Pepsi",
+  "c": "drikke",
+  "items": [
+   [
+    "Pepsi flaske",
+    "Pepsi 50 cl"
+   ],
+   [
+    "Pepsi glas",
+    "Pepsi glass bottle"
+   ],
+   [
+    "Pepsi Max flaske",
+    "Pepsi max 50 cl"
+   ],
+   [
+    "Pepsi Max glas",
+    "Pepsi max glass"
+   ],
+   [
+    "Pepsi lemon",
+    "Pepsi max lemon"
+   ],
+   [
+    "Pepsi lime",
+    "Pepsi max lime"
+   ]
+  ]
+ },
+ {
+  "g": "Faxe Kondi",
+  "c": "drikke",
+  "items": [
+   [
+    "Appelsin",
+    "Faxe kondi appelsin"
+   ],
+   [
+    "Eksotik",
+    "Faxe kondi exotic"
+   ],
+   [
+    "Med sukker",
+    "Faxe kondi"
+   ],
+   [
+    "Uden sukker",
+    "Faxe kondi free"
+   ],
+   [
+    "Glas med sukker",
+    "Faxe kondi glas"
+   ],
+   [
+    "Glas uden sukker",
+    "Faxe kondi free glas"
+   ],
+   [
+    "Lemon",
+    "Faxe kondi lemon"
+   ],
+   [
+    "Pink",
+    "Faxe kondi pink"
+   ]
+  ]
+ },
+ {
+  "g": "Elektrolyt",
+  "c": "drikke",
+  "items": [
+   [
+    "Elektrolyt",
+    "electrolyte drink"
+   ]
+  ]
+ },
+ {
+  "g": "Aqua d'Or",
+  "c": "drikke",
+  "items": [
+   [
+    "Appelsin",
+    "Aqua d'or appelsin"
+   ]
+  ]
+ },
+ {
+  "g": "Arla Protein",
+  "c": "drikke",
+  "items": [
+   [
+    "Choko",
+    "Arla protein chocolate"
+   ],
+   [
+    "Jordbær",
+    "Arla protein strawberry"
+   ]
+  ]
+ },
+ {
+  "g": "Frem",
+  "c": "drikke",
+  "items": [
+   [
+    "Blå",
+    "Frem"
+   ],
+   [
+    "Abrikos",
+    "Frem abrikos"
+   ],
+   [
+    "Rød",
+    "Frem"
+   ],
+   [
+    "Grøn",
+    "Frem"
+   ],
+   [
+    "Ananas",
+    "Frem ananas"
+   ]
+  ]
+ },
+ {
+  "g": "Slik",
+  "c": "slik",
+  "items": [
+   [
+    "KitKat",
+    "KitKat"
+   ],
+   [
+    "Vingummi",
+    "vingummi"
+   ],
+   [
+    "Dracula",
+    "Dracula pastiller"
+   ],
+   [
+    "Dumle pose",
+    "Dumle original"
+   ],
+   [
+    "Werther's",
+    "Werther's original"
+   ],
+   [
+    "Chokolade",
+    "chokolade bar"
+   ],
+   [
+    "Spunk grøn",
+    "Spunk"
+   ],
+   [
+    "Lossepladsen",
+    "Lossepladsen"
+   ],
+   [
+    "Matador mix",
+    "Matador mix"
+   ]
+  ]
+ },
+ {
+  "g": "Kakao",
+  "c": "drikke",
+  "items": [
+   [
+    "Kakao",
+    "kakaomælk"
+   ]
+  ]
+ },
+ {
+  "g": "Gajol",
+  "c": "slik",
+  "items": [
+   [
+    "Blå",
+    "Gajol"
+   ],
+   [
+    "Gul",
+    "Gajol"
+   ],
+   [
+    "Sort",
+    "Gajol"
+   ],
+   [
+    "Grøn",
+    "Gajol"
+   ]
+  ]
+ },
+ {
+  "g": "Chips 2",
+  "c": "slik",
+  "items": [
+   [
+    "Sour",
+    "sour cream chips"
+   ],
+   [
+    "Oste",
+    "cheese chips"
+   ],
+   [
+    "Havsalt",
+    "sea salt chips"
+   ],
+   [
+    "America",
+    "american style chips"
+   ]
+  ]
+ }
+]

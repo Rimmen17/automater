@@ -1,0 +1,321 @@
+import * as db from './backend.js';
+import { groupProducts, buildReceipt, totalCount, lineLabel, formatDate, receiptText, initials, textOn } from './logic.js';
+
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const CART_KEY = 'automater-cart';
+const TICK_KEY = id => 'automater-tick-' + id;
+
+let products = [];
+let cart = JSON.parse(localStorage.getItem(CART_KEY) || '{}');
+let filter = 'alle';
+let query = '';
+let admin = false;
+
+function saveCart() { localStorage.setItem(CART_KEY, JSON.stringify(cart)); }
+function toast(msg, ms = 2200) {
+  const t = $('#toast'); t.textContent = msg; t.hidden = false;
+  clearTimeout(toast.t); toast.t = setTimeout(() => (t.hidden = true), ms);
+}
+
+function picture(p) {
+  if (p.image_url) return `<img src="${esc(p.image_url)}" alt="" loading="lazy">`;
+  const bg = p.color || '#3d7fb8';
+  return `<div class="tile" style="background:${esc(bg)};color:${textOn(bg)}">${esc(initials(p.group_name, p.name))}</div>`;
+}
+
+// ---------- Fyld op ----------
+function renderFill() {
+  const groups = groupProducts(products, filter, query);
+  $('#view').innerHTML = `
+    <div class="tools">
+      ${['alle', 'drikke', 'slik'].map(c => `<button class="chip${c === filter ? ' on' : ''}" data-f="${c}">${{ alle: 'Alle', drikke: 'Drikke', slik: 'Slik og snacks' }[c]}</button>`).join('')}
+      <input class="search" type="search" placeholder="Søg" value="${esc(query)}" aria-label="Søg">
+    </div>
+    ${groups.length ? groups.map(g => `
+      <div class="group">${esc(g.group)}</div>
+      <div class="grid">${g.items.map(itemCard).join('')}</div>`).join('') : '<div class="empty">Ingen varer matcher.</div>'}`;
+  $('#view').querySelectorAll('.chip').forEach(b => b.onclick = () => { filter = b.dataset.f; renderFill(); });
+  const s = $('.search');
+  s.oninput = () => { query = s.value; const pos = s.selectionStart; renderFill(); const n = $('.search'); n.focus(); n.setSelectionRange(pos, pos); };
+  $('#view').querySelectorAll('.grid').forEach(grid => grid.onclick = e => {
+    const el = e.target.closest('.item'); if (!el) return;
+    const id = el.dataset.id;
+    if (e.target.closest('.minus')) cart[id] = Math.max(0, (cart[id] || 0) - 1);
+    else cart[id] = (cart[id] || 0) + 1;
+    if (!cart[id]) delete cart[id];
+    saveCart();
+    el.outerHTML = itemCard(products.find(x => x.id === id));
+    updateBar();
+  });
+  updateBar();
+}
+
+function itemCard(p) {
+  const n = cart[p.id] || 0;
+  const same = p.name.toLowerCase() === p.group_name.toLowerCase();
+  return `<div class="item${n ? ' has' : ''}" data-id="${esc(p.id)}">
+    <div class="pic">${picture(p)}</div>
+    <div class="lbl">${esc(p.name)}${same ? '' : `<small>${esc(p.group_name)}</small>`}</div>
+    ${n ? `<span class="qty">${n}</span><button class="minus" aria-label="Fjern en">−</button>` : ''}
+  </div>`;
+}
+
+function updateBar() {
+  const onFill = (location.hash || '#fyld').startsWith('#fyld');
+  const n = totalCount(cart);
+  $('#bar').hidden = !onFill;
+  $('#make').disabled = n === 0;
+  $('#make').textContent = n ? `Lav kvittering (${n} stk.)` : 'Tryk på varerne';
+  $('#clear').hidden = n === 0;
+}
+
+$('#clear').onclick = () => {
+  if (!totalCount(cart)) return;
+  if (!$('#clear').dataset.armed) { $('#clear').dataset.armed = '1'; $('#clear').textContent = 'Sikker?'; setTimeout(() => { delete $('#clear').dataset.armed; $('#clear').textContent = 'Nulstil'; }, 3000); return; }
+  delete $('#clear').dataset.armed; $('#clear').textContent = 'Nulstil';
+  cart = {}; saveCart(); renderFill();
+};
+
+$('#make').onclick = async () => {
+  const items = buildReceipt(cart, products);
+  if (!items.length) return;
+  $('#make').disabled = true;
+  try {
+    const r = await db.createReceipt(items);
+    cart = {}; saveCart(); query = ''; filter = 'alle';
+    location.hash = '#kvittering/' + r.id;
+  } catch (e) {
+    toast('Kunne ikke gemme kvitteringen: ' + e.message, 4000);
+    $('#make').disabled = false;
+  }
+};
+
+// ---------- Kvittering ----------
+async function renderReceipt(id) {
+  $('#view').innerHTML = '<div class="empty">Henter…</div>';
+  let r;
+  try { r = await db.getReceipt(id); } catch (e) { r = null; }
+  if (!r) { $('#view').innerHTML = '<div class="empty">Kvitteringen findes ikke.</div>'; return; }
+  const ticks = new Set(JSON.parse(localStorage.getItem(TICK_KEY(id)) || '[]'));
+  let html = '', group = null;
+  r.items.forEach((it, i) => {
+    if (it.group !== group) { html += `<div class="rgroup">${esc(it.group)}</div>`; group = it.group; }
+    html += `<div class="rline${ticks.has(i) ? ' done' : ''}" data-i="${i}"><span class="n">${it.qty} ×</span><span>${esc(lineLabel(it.group, it.name))}</span><span class="box">✓</span></div>`;
+  });
+  const total = r.items.reduce((s, it) => s + it.qty, 0);
+  $('#view').innerHTML = `
+    <div class="sheet">
+      <h2>Hent fra lageret</h2>
+      <div class="when">${formatDate(r.created_at)} · tryk på en linje når den er hentet</div>
+      ${html}
+      <div class="total">I alt ${total} stk.</div>
+      <div class="actions">
+        <button class="secondary" id="share">Del / kopier</button>
+        <button class="secondary" id="back">Ny opfyldning</button>
+      </div>
+      <div class="actions"><button class="danger" id="del">Slet kvittering</button></div>
+    </div>`;
+  $('#view').querySelectorAll('.rline').forEach(el => el.onclick = () => {
+    const i = +el.dataset.i;
+    ticks.has(i) ? ticks.delete(i) : ticks.add(i);
+    el.classList.toggle('done', ticks.has(i));
+    localStorage.setItem(TICK_KEY(id), JSON.stringify([...ticks]));
+  });
+  $('#share').onclick = async () => {
+    const text = receiptText(r.items, r.created_at);
+    try {
+      if (navigator.share) await navigator.share({ title: 'Automater', text });
+      else { await navigator.clipboard.writeText(text); toast('Kopieret'); }
+    } catch { /* share sheet closed */ }
+  };
+  $('#back').onclick = () => (location.hash = '#fyld');
+  $('#del').onclick = () => confirmDelete($('#del'), id, () => (location.hash = '#historik'));
+}
+
+// ---------- Historik ----------
+async function renderHistory() {
+  $('#view').innerHTML = '<div class="empty">Henter…</div>';
+  let rows = [];
+  try { rows = await db.listReceipts(); } catch (e) { $('#view').innerHTML = `<div class="empty">Kunne ikke hente: ${esc(e.message)}</div>`; return; }
+  $('#view').innerHTML = rows.length ? `<ul class="hist">${rows.map(r => `
+      <li data-id="${esc(r.id)}"><span>${formatDate(r.created_at)}<br><span class="c">${r.items.reduce((s, it) => s + it.qty, 0)} stk.</span></span><button class="danger small" data-del="${esc(r.id)}">Slet</button></li>`).join('')}</ul>`
+    : '<div class="empty">Ingen kvitteringer endnu.</div>';
+  $('#view').querySelectorAll('.hist li').forEach(li => li.onclick = e => {
+    const b = e.target.closest('[data-del]');
+    if (b) return confirmDelete(b, b.dataset.del, () => li.remove());
+    location.hash = '#kvittering/' + li.dataset.id;
+  });
+}
+
+// Two taps: the first arms the button, the second deletes. Unarms itself after 3 seconds.
+async function confirmDelete(btn, id, done) {
+  if (!btn.dataset.armed) {
+    btn.dataset.armed = '1'; const old = btn.textContent; btn.textContent = 'Tryk igen for at slette';
+    setTimeout(() => { if (btn.isConnected) { delete btn.dataset.armed; btn.textContent = old; } }, 3000);
+    return;
+  }
+  btn.disabled = true;
+  try { await db.deleteReceipt(id); localStorage.removeItem(TICK_KEY(id)); toast('Kvittering slettet'); done(); }
+  catch (e) { btn.disabled = false; toast(e.message, 4000); }
+}
+
+// ---------- Rediger ----------
+async function renderEdit(editId) {
+  admin = await db.amAdmin();
+  if (!admin) {
+    $('#view').innerHTML = `
+      <form class="login">
+        <h2>Rediger varer</h2>
+        <div class="when">Log ind med din Rimbak-konto. Kun admin kan redigere.</div>
+        <input name="name" placeholder="Navn" autocomplete="username" required>
+        <input name="pw" type="password" placeholder="Adgangskode" autocomplete="current-password" required>
+        <button class="primary">Log ind</button>
+        <div class="err"></div>
+      </form>`;
+    $('form.login').onsubmit = async e => {
+      e.preventDefault();
+      const f = e.target;
+      try {
+        await db.signIn(f.name.value, f.pw.value);
+        if (db.isDemo) db.demoAdmin(true);
+        if (!(await db.amAdmin())) { await db.signOut(); throw new Error('Den konto har ikke adgang til at redigere.'); }
+        admin = true; renderEdit();
+      } catch (err) { $('.err').textContent = err.message; }
+    };
+    return;
+  }
+  if (editId !== undefined) return renderEditForm(editId);
+  const sorted = [...products].sort((a, b) => a.sort - b.sort);
+  $('#view').innerHTML = `
+    <div class="actions" style="margin:0 0 10px"><button class="primary" id="new">+ Ny vare</button><button class="ghost" id="out">Log ud</button></div>
+    ${sorted.map(p => `<div class="erow${p.active === false ? ' off' : ''}" data-id="${esc(p.id)}">
+      <div class="pic">${picture(p)}</div>
+      <div class="t">${esc(p.name)}<small>${esc(p.group_name)} · ${p.category === 'drikke' ? 'Drikke' : 'Slik'}${p.active === false ? ' · skjult' : ''}</small></div><span>›</span></div>`).join('')}`;
+  $('#new').onclick = () => (location.hash = '#rediger/ny');
+  $('#out').onclick = async () => { await db.signOut(); if (db.isDemo) db.demoAdmin(false); admin = false; renderEdit(); };
+  $('#view').querySelectorAll('.erow').forEach(r => r.onclick = () => (location.hash = '#rediger/' + r.dataset.id));
+}
+
+function renderEditForm(id) {
+  const isNew = id === 'ny';
+  const p = isNew
+    ? { group_name: '', name: '', category: 'drikke', color: '#3d7fb8', image_url: null, active: true, sort: Math.max(0, ...products.map(x => x.sort)) + 10 }
+    : { ...products.find(x => x.id === id) };
+  if (!isNew && !p.id) { location.hash = '#rediger'; return; }
+  const groupsList = [...new Set(products.map(x => x.group_name))];
+  const sorted = [...products].sort((a, b) => a.sort - b.sort);
+  $('#view').innerHTML = `
+    <form class="sheet edit">
+      <h2>${isNew ? 'Ny vare' : 'Rediger vare'}</h2>
+      <div class="row"><div class="preview pic">${picture(p)}</div>
+        <div style="display:grid;gap:8px">
+          <label class="secondary" style="text-align:center;cursor:pointer">Vælg / tag billede<input type="file" accept="image/*" id="file" hidden></label>
+          <button type="button" class="ghost" id="noimg">Fjern billede</button>
+        </div></div>
+      <label>Gruppe<input name="group_name" list="groups" value="${esc(p.group_name)}" required maxlength="60"></label>
+      <datalist id="groups">${groupsList.map(g => `<option value="${esc(g)}">`).join('')}</datalist>
+      <label>Navn (variant)<input name="name" value="${esc(p.name)}" required maxlength="60"></label>
+      <div class="two">
+        <label>Type<select name="category"><option value="drikke"${p.category === 'drikke' ? ' selected' : ''}>Drikke</option><option value="slik"${p.category === 'slik' ? ' selected' : ''}>Slik og snacks</option></select></label>
+        <label>Farve (uden billede)<input name="color" type="color" value="${esc(p.color || '#3d7fb8')}"></label>
+      </div>
+      <label>Placering: efter
+        <select name="after"><option value="first">Først</option>${sorted.filter(x => x.id !== p.id).map(x => `<option value="${esc(x.id)}">${esc(lineLabel(x.group_name, x.name))}</option>`).join('')}</select>
+      </label>
+      <label class="check"><input type="checkbox" name="active"${p.active !== false ? ' checked' : ''}> Vis på listen</label>
+      <div class="err"></div>
+      <div class="actions"><button class="primary">Gem</button><button type="button" class="ghost" id="cancel">Tilbage</button></div>
+      ${isNew ? '' : '<div class="actions"><button type="button" class="danger" id="delp">Slet vare</button></div>'}
+    </form>`;
+  const f = $('form.edit');
+  // Preselect the product it currently sits after.
+  const idx = sorted.findIndex(x => x.id === p.id);
+  f.after.value = isNew ? (sorted.at(-1)?.id || 'first') : (idx > 0 ? sorted[idx - 1].id : 'first');
+  let image = p.image_url;
+  const preview = () => { $('.preview').innerHTML = picture({ ...p, image_url: image, color: f.color.value, group_name: f.group_name.value || '?', name: f.name.value || '?' }); };
+  f.color.oninput = preview; f.name.oninput = preview; f.group_name.oninput = preview;
+  $('#noimg').onclick = () => { image = null; preview(); };
+  $('#file').onchange = async e => {
+    const file = e.target.files[0]; if (!file) return;
+    try {
+      $('.err').textContent = 'Uploader…';
+      image = await db.uploadImage(await shrink(file));
+      $('.err').textContent = ''; preview();
+    } catch (err) { $('.err').textContent = 'Upload fejlede: ' + err.message; }
+  };
+  $('#cancel').onclick = () => (location.hash = '#rediger');
+  if ($('#delp')) $('#delp').onclick = async () => {
+    const b = $('#delp');
+    if (!b.dataset.armed) { b.dataset.armed = '1'; b.textContent = 'Tryk igen for at slette'; return; }
+    try { await db.deleteProduct(p.id); await reload(); location.hash = '#rediger'; toast('Slettet'); } catch (err) { $('.err').textContent = err.message; }
+  };
+  f.onsubmit = async e => {
+    e.preventDefault();
+    // Sort value halfway between the chosen neighbour and the next one; renumbered later if they collide.
+    const others = sorted.filter(x => x.id !== p.id);
+    let sort;
+    if (f.after.value === 'first') sort = (others[0]?.sort ?? 20) - 10;
+    else {
+      const i = others.findIndex(x => x.id === f.after.value);
+      const a = others[i].sort, b = others[i + 1]?.sort;
+      sort = b === undefined ? a + 10 : Math.floor((a + b) / 2);
+      if (sort === a) sort = a + 1;   // no room: still after a; equal neighbours keep their order by group
+    }
+    try {
+      await db.saveProduct({ id: isNew ? undefined : p.id, group_name: f.group_name.value.trim(), name: f.name.value.trim(), category: f.category.value, color: f.color.value, image_url: image, active: f.active.checked, sort });
+      await reload(); location.hash = '#rediger'; toast('Gemt');
+    } catch (err) { $('.err').textContent = err.message; }
+  };
+}
+
+// Phone photos are several MB: scale to 600 px and JPEG before upload.
+function shrink(file) {
+  return new Promise((res, rej) => {
+    const img = new Image();
+    img.onload = () => {
+      const s = Math.min(1, 600 / Math.max(img.width, img.height));
+      const c = document.createElement('canvas');
+      c.width = Math.round(img.width * s); c.height = Math.round(img.height * s);
+      const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height);
+      g.drawImage(img, 0, 0, c.width, c.height);
+      c.toBlob(b => (b ? res(b) : rej(new Error('Kunne ikke læse billedet'))), 'image/jpeg', 0.82);
+      URL.revokeObjectURL(img.src);
+    };
+    img.onerror = () => rej(new Error('Kunne ikke læse billedet'));
+    img.src = URL.createObjectURL(file);
+  });
+}
+
+// ---------- Routing ----------
+async function reload() {
+  products = await db.listProducts();
+  // Drop cart entries for products that no longer exist.
+  for (const id of Object.keys(cart)) if (!products.some(p => p.id === id && p.active !== false)) delete cart[id];
+  saveCart();
+}
+
+function route() {
+  const h = location.hash || '#fyld';
+  const [view, arg] = h.slice(1).split('/');
+  document.querySelectorAll('.top nav a').forEach(a => a.classList.toggle('on', a.dataset.view === (view === 'kvittering' ? 'historik' : view)));
+  window.scrollTo(0, 0);
+  if (view === 'kvittering' && arg) renderReceipt(arg);
+  else if (view === 'historik') renderHistory();
+  else if (view === 'rediger') renderEdit(arg);
+  else renderFill();
+  updateBar();
+}
+
+window.addEventListener('hashchange', route);
+(async () => {
+  $('#demo').hidden = !db.isDemo;
+  try {
+    await reload();
+    admin = await db.amAdmin();
+  } catch (e) {
+    $('#view').innerHTML = `<div class="empty">Kunne ikke hente varerne: ${esc(e.message)}</div>`;
+    return;
+  }
+  route();
+})();

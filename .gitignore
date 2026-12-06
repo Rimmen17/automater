@@ -1,0 +1,4 @@
+tools/cand/
+tools/nemlig/
+tools/*.jpg
+node_modules/
