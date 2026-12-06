@@ -5,14 +5,22 @@ const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const CART_KEY = 'automater-cart';
 const TICK_KEY = id => 'automater-tick-' + id;
+const FOLD_KEY = 'automater-folded';
 
 let products = [];
 let cart = JSON.parse(localStorage.getItem(CART_KEY) || '{}');
 let filter = 'alle';
 let query = '';
 let admin = false;
+let folded = new Set(JSON.parse(localStorage.getItem(FOLD_KEY) || '[]'));   // group names folded on this phone
 
 function saveCart() { localStorage.setItem(CART_KEY, JSON.stringify(cart)); }
+function saveFolded() { localStorage.setItem(FOLD_KEY, JSON.stringify([...folded])); }
+// Heading of a group: tap to fold. Shows how many of its items are in the cart.
+function groupHead(g, isFolded) {
+  const n = g.items.reduce((s, p) => s + (cart[p.id] || 0), 0);
+  return `<button class="group${isFolded ? ' folded' : ''}" data-g="${esc(g.group)}" aria-expanded="${!isFolded}"><span>${esc(g.group)}${n ? `<span class="gc"> · ${n}</span>` : ''}</span><span class="arr" aria-hidden="true">▾</span></button>`;
+}
 function toast(msg, ms = 2200) {
   const t = $('#toast'); t.textContent = msg; t.hidden = false;
   clearTimeout(toast.t); toast.t = setTimeout(() => (t.hidden = true), ms);
@@ -27,15 +35,30 @@ function picture(p) {
 // ---------- Fyld op ----------
 function renderFill() {
   const groups = groupProducts(products, filter, query);
+  const searching = query.trim() !== '';          // a search shows every match, folded or not
+  const isFolded = g => !searching && folded.has(g.group);
+  const allFolded = groups.length > 0 && groups.every(isFolded);
   $('#view').innerHTML = `
     <div class="tools">
       ${['alle', 'drikke', 'slik'].map(c => `<button class="chip${c === filter ? ' on' : ''}" data-f="${c}">${{ alle: 'Alle', drikke: 'Drikke', slik: 'Slik og snacks' }[c]}</button>`).join('')}
+      ${searching || !groups.length ? '' : `<button class="chip fold" data-fold="${allFolded ? 'open' : 'fold'}">${allFolded ? 'Åbn alle' : 'Fold alle'}</button>`}
       <input class="search" type="search" placeholder="Søg" value="${esc(query)}" aria-label="Søg">
     </div>
     ${groups.length ? groups.map(g => `
-      <div class="group">${esc(g.group)}</div>
-      <div class="grid">${g.items.map(itemCard).join('')}</div>`).join('') : '<div class="empty">Ingen varer matcher.</div>'}`;
-  $('#view').querySelectorAll('.chip').forEach(b => b.onclick = () => { filter = b.dataset.f; renderFill(); });
+      ${groupHead(g, isFolded(g))}
+      <div class="grid" data-g="${esc(g.group)}"${isFolded(g) ? ' hidden' : ''}>${g.items.map(itemCard).join('')}</div>`).join('') : '<div class="empty">Ingen varer matcher.</div>'}`;
+  $('#view').querySelectorAll('.chip[data-f]').forEach(b => b.onclick = () => { filter = b.dataset.f; renderFill(); });
+  const fb = $('.chip.fold');
+  if (fb) fb.onclick = () => {
+    groups.forEach(g => fb.dataset.fold === 'fold' ? folded.add(g.group) : folded.delete(g.group));
+    saveFolded(); renderFill();
+  };
+  $('#view').querySelectorAll('button.group').forEach(h => h.onclick = () => {
+    if (searching) return;
+    const name = h.dataset.g;
+    folded.has(name) ? folded.delete(name) : folded.add(name);
+    saveFolded(); renderFill();
+  });
   const s = $('.search');
   s.oninput = () => { query = s.value; const pos = s.selectionStart; renderFill(); const n = $('.search'); n.focus(); n.setSelectionRange(pos, pos); };
   $('#view').querySelectorAll('.grid').forEach(grid => grid.onclick = e => {
@@ -46,6 +69,11 @@ function renderFill() {
     if (!cart[id]) delete cart[id];
     saveCart();
     el.outerHTML = itemCard(products.find(x => x.id === id));
+    const g = groups.find(x => x.group === grid.dataset.g);
+    if (g) {   // refresh only the count, so the heading keeps its tap handler
+      const n = g.items.reduce((s, p) => s + (cart[p.id] || 0), 0);
+      grid.previousElementSibling.firstElementChild.innerHTML = esc(g.group) + (n ? `<span class="gc"> · ${n}</span>` : '');
+    }
     updateBar();
   });
   updateBar();
