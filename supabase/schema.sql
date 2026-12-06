@@ -95,7 +95,7 @@ insert into public.automat_products (group_name, name, category, sort, color, im
 ('Vitamindrik','Gul','drikke',230,'#f2c230','img/vitamindrik-gul.jpg'),
 ('Vitamindrik','Orange','drikke',240,'#f28a30','img/vitamindrik-orange.jpg'),
 ('Vitamindrik','Lilla','drikke',250,'#8e44ad',null),
-('Booster','Bister grøn','drikke',260,'#2fa84f','img/booster-bister-groen.jpg'),
+('Booster','Original','drikke',260,'#2fa84f','img/booster-bister-groen.jpg'),
 ('Booster','Red berry','drikke',270,'#c0203a','img/booster-red-berry.jpg'),
 ('Booster','Citrusboost','drikke',280,'#f2d230','img/booster-citrusboost.jpg'),
 ('Booster','Pineapple','drikke',290,'#f2c230',null),
