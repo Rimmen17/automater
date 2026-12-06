@@ -335,7 +335,54 @@ function route() {
   updateBar();
 }
 
-window.addEventListener('hashchange', route);
+// ---------- Fresh on comeback ----------
+// When the app comes back on screen (home-screen apps resume instead of reloading), check at most
+// once a minute whether the site's files changed on GitHub and reload if so, and fetch the products
+// again so changes from other phones show. Never while the edit form is open; silent without signal.
+const APP_FILES = ['index.html', 'js/app.js', 'js/backend.js', 'js/logic.js', 'js/config.js', 'css/style.css'];
+let runningHash = null, lastCheck = Date.now(), updatePending = false;
+const editing = () => (location.hash || '').startsWith('#rediger/');   // product form open
+
+// cache 'reload' fetches from the network AND refreshes the browser cache, so the reload that follows
+// gets the new files instead of the up-to-10-minute cached copies.
+async function siteHash(cache) {
+  const texts = await Promise.all(APP_FILES.map(f => fetch(f, { cache }).then(r => { if (!r.ok) throw new Error(f); return r.text(); })));
+  const d = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(texts.join('|')));
+  return Array.from(new Uint8Array(d), b => b.toString(16).padStart(2, '0')).join('');
+}
+
+function refreshView() {
+  const view = (location.hash || '#fyld').slice(1).split('/')[0];
+  const y = window.scrollY;
+  if (view === 'historik') renderHistory();
+  else if (view === 'rediger') renderEdit();
+  else if (view === 'kvittering') return;   // a receipt never changes; ticks are local
+  else renderFill();
+  updateBar();
+  window.scrollTo(0, y);
+}
+
+async function onComeback() {
+  if (document.visibilityState !== 'visible' || !navigator.onLine) return;
+  if (Date.now() - lastCheck < 60000) return;
+  lastCheck = Date.now();
+  try {
+    if (runningHash && (await siteHash('reload')) !== runningHash) {
+      if (editing()) updatePending = true; else { location.reload(); return; }
+    }
+  } catch { /* no signal: keep what is shown */ }
+  if (editing()) return;
+  try {
+    const before = JSON.stringify(products);
+    await reload();
+    const view = (location.hash || '#fyld').slice(1).split('/')[0];
+    if (JSON.stringify(products) !== before || view === 'historik') refreshView();
+  } catch { /* no signal: keep what is shown */ }
+}
+document.addEventListener('visibilitychange', onComeback);
+window.addEventListener('pageshow', e => { if (e.persisted) onComeback(); });
+
+window.addEventListener('hashchange', () => { if (updatePending && !editing()) { location.reload(); return; } route(); });
 (async () => {
   $('#demo').hidden = !db.isDemo;
   try {
@@ -346,4 +393,5 @@ window.addEventListener('hashchange', route);
     return;
   }
   route();
+  siteHash('default').then(h => (runningHash = h)).catch(() => {});
 })();
