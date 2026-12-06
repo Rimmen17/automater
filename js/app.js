@@ -239,8 +239,8 @@ async function renderEdit(editId) {
   if (!admin) {
     $('#view').innerHTML = `
       <form class="login">
-        <h2>Rediger varer</h2>
-        <div class="when">Log ind med Onterra-kontoen.</div>
+        <h2>Admin only</h2>
+        <div class="when">Log ind for at redigere varer og billeder.</div>
         <input name="name" placeholder="Navn" autocomplete="username" required>
         <input name="pw" type="password" placeholder="Adgangskode" autocomplete="current-password" required>
         <button class="primary">Log ind</button>
