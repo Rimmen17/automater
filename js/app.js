@@ -6,6 +6,7 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': 
 const CART_KEY = 'automater-cart';
 const TICK_KEY = id => 'automater-tick-' + id;
 const FOLD_KEY = 'automater-folded';
+const EDIT_FOLD_KEY = 'automater-edit-folded';
 
 let products = [];
 let cart = JSON.parse(localStorage.getItem(CART_KEY) || '{}');
@@ -13,6 +14,7 @@ let filter = 'alle';
 let query = '';
 let admin = false;
 let folded = new Set(JSON.parse(localStorage.getItem(FOLD_KEY) || '[]'));   // group names folded on this phone
+let editFolded = new Set(JSON.parse(localStorage.getItem(EDIT_FOLD_KEY) || '[]'));   // same, for the edit list under the gear
 
 function saveCart() { localStorage.setItem(CART_KEY, JSON.stringify(cart)); }
 function saveFolded() { localStorage.setItem(FOLD_KEY, JSON.stringify([...folded])); }
@@ -260,13 +262,51 @@ async function renderEdit(editId) {
   }
   if (editId !== undefined) return renderEditForm(editId);
   const sorted = [...products].sort((a, b) => a.sort - b.sort);
-  $('#view').innerHTML = `
-    <div class="actions" style="margin:0 0 10px"><button class="primary" id="new">+ Ny vare</button><button class="ghost" id="out">Log ud</button></div>
-    ${sorted.map(p => `<div class="erow${p.active === false ? ' off' : ''}" data-id="${esc(p.id)}">
+  // Groups in list order (hidden products included), each with a heading that folds and moves.
+  const groups = [];
+  for (const p of sorted) {
+    let g = groups.find(x => x.group === p.group_name);
+    if (!g) groups.push(g = { group: p.group_name, items: [] });
+    g.items.push(p);
+  }
+  const allFolded = groups.length > 0 && groups.every(g => editFolded.has(g.group));
+  const row = p => `<div class="erow${p.active === false ? ' off' : ''}" data-id="${esc(p.id)}">
       <div class="pic">${picture(p)}</div>
-      <div class="t">${esc(p.name)}<small>${esc(p.group_name)} · ${p.category === 'drikke' ? 'Drikke' : 'Slik'}${p.active === false ? ' · skjult' : ''}</small></div><span>›</span></div>`).join('')}`;
+      <div class="t">${esc(p.name)}<small>${esc(p.group_name)} · ${p.category === 'drikke' ? 'Drikke' : 'Slik'}${p.active === false ? ' · skjult' : ''}</small></div><span>›</span></div>`;
+  $('#view').innerHTML = `
+    <div class="actions" style="margin:0 0 10px"><button class="primary" id="new">+ Ny vare</button><button class="ghost" id="efold">${allFolded ? 'Åbn alle' : 'Fold alle'}</button><button class="ghost" id="out">Log ud</button></div>
+    ${groups.map((g, i) => `
+      <div class="ehead${editFolded.has(g.group) ? ' folded' : ''}" data-g="${esc(g.group)}">
+        <button class="etoggle" data-g="${esc(g.group)}" aria-expanded="${!editFolded.has(g.group)}"><span>${esc(g.group)} <span class="ec">· ${g.items.length}</span></span><span class="arr" aria-hidden="true">▾</span></button>
+        <button class="emove" data-move="-1" data-i="${i}" aria-label="Flyt ${esc(g.group)} op"${i === 0 ? ' disabled' : ''}>↑</button>
+        <button class="emove" data-move="1" data-i="${i}" aria-label="Flyt ${esc(g.group)} ned"${i === groups.length - 1 ? ' disabled' : ''}>↓</button>
+      </div>
+      <div class="egroup"${editFolded.has(g.group) ? ' hidden' : ''}>${g.items.map(row).join('')}</div>`).join('')}`;
   $('#new').onclick = () => (location.hash = '#rediger/ny');
   $('#out').onclick = async () => { await db.signOut(); if (db.isDemo) db.demoAdmin(false); admin = false; renderEdit(); };
+  const saveEditFolded = () => localStorage.setItem(EDIT_FOLD_KEY, JSON.stringify([...editFolded]));
+  $('#efold').onclick = () => {
+    groups.forEach(g => allFolded ? editFolded.delete(g.group) : editFolded.add(g.group));
+    saveEditFolded(); renderEdit();
+  };
+  $('#view').querySelectorAll('.etoggle').forEach(b => b.onclick = () => {
+    const name = b.dataset.g;
+    editFolded.has(name) ? editFolded.delete(name) : editFolded.add(name);
+    saveEditFolded(); renderEdit();
+  });
+  // Moving a group swaps it with its neighbour: both groups' sort values are pooled and handed out
+  // again in the new order, so every other product keeps its place.
+  $('#view').querySelectorAll('.emove').forEach(b => b.onclick = async () => {
+    const i = +b.dataset.i, j = i + +b.dataset.move;
+    if (j < 0 || j >= groups.length) return;
+    const [first, second] = i < j ? [groups[i], groups[j]] : [groups[j], groups[i]];
+    const slots = [...first.items, ...second.items].map(p => p.sort).sort((a, c) => a - c);
+    const order = [...second.items, ...first.items];
+    const pairs = order.map((p, k) => ({ id: p.id, sort: slots[k] })).filter(x => products.find(p => p.id === x.id).sort !== x.sort);
+    $('#view').querySelectorAll('.emove').forEach(x => (x.disabled = true));
+    try { await db.updateSorts(pairs); await reload(); renderEdit(); toast('Flyttet'); }
+    catch (err) { toast('Kunne ikke flytte: ' + err.message, 4000); await reload().catch(() => {}); renderEdit(); }
+  });
   $('#view').querySelectorAll('.erow').forEach(r => r.onclick = () => (location.hash = '#rediger/' + r.dataset.id));
 }
 

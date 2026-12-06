@@ -113,6 +113,16 @@ export async function saveProduct(p) {
   if (!rows.length) throw new Error('Ikke gemt (kun admin kan redigere).');
 }
 
+// Sets the sort value of several products (used to move a whole group up or down).
+export async function updateSorts(pairs) {
+  if (demo) { const s = await demoState(); for (const { id, sort } of pairs) s.products.find(p => p.id === id).sort = sort; demoSave(s); return; }
+  const c = await client();
+  for (const { id, sort } of pairs) {
+    const rows = check(await c.from('automat_products').update({ sort }).eq('id', id).select('id'));
+    if (!rows.length) throw new Error('Ikke gemt (kun admin kan redigere).');
+  }
+}
+
 export async function deleteProduct(id) {
   if (demo) { const s = await demoState(); s.products = s.products.filter(p => p.id !== id); demoSave(s); return; }
   const rows = check(await (await client()).from('automat_products').delete().eq('id', id).select('id'));

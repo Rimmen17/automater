@@ -94,3 +94,13 @@ form.login input, .edit input, .edit select { border: 1px solid var(--line); bor
 .qtybox .qn { font-weight: 700; font-size: 17px; margin-bottom: 12px; color: var(--brand); }
 .qtybox input { width: 100%; box-sizing: border-box; font-size: 32px; font-weight: 800; text-align: center; padding: 10px; border: 2px solid var(--acc); border-radius: 12px; }
 .qtybox .actions button { min-width: 0; }
+
+/* Edit list under the gear: group headings that fold and move */
+.ehead { display: flex; align-items: center; gap: 6px; margin: 10px 0 4px; }
+.etoggle { flex: 1; display: flex; justify-content: space-between; align-items: center; background: none; border: 0; padding: 8px 2px; cursor: pointer; text-align: left; font-family: inherit; font-size: 13px; text-transform: uppercase; letter-spacing: 1.2px; color: var(--mut); font-weight: 700; }
+.etoggle .ec { color: var(--acc); }
+.etoggle .arr { font-size: 16px; transition: transform .15s; }
+.ehead.folded .etoggle .arr { transform: rotate(-90deg); }
+.emove { width: 38px; height: 34px; border: 1px solid var(--line); background: var(--card); border-radius: 10px; font-size: 17px; cursor: pointer; color: var(--ink); }
+.emove:disabled { opacity: .3; cursor: default; }
+.egroup[hidden] { display: none; }
