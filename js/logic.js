@@ -81,7 +81,7 @@ export function textOn(hex) {
   return lum > 0.62 ? '#1d1d1d' : '#fff';
 }
 
-// Login is by name; Supabase needs an email, so the name becomes name@loginDomain (siemens.example).
+// Login is by name; Supabase needs an email, so the name becomes name@loginDomain (onterra.example).
 export function nameToEmail(name, domain) {
   const local = String(name).normalize('NFC').trim().toLowerCase()
     .replaceAll('æ', 'ae').replaceAll('ø', 'oe').replaceAll('å', 'aa')

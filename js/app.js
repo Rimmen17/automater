@@ -167,7 +167,7 @@ async function renderEdit(editId) {
     $('#view').innerHTML = `
       <form class="login">
         <h2>Rediger varer</h2>
-        <div class="when">Log ind med Siemens-kontoen.</div>
+        <div class="when">Log ind med Onterra-kontoen.</div>
         <input name="name" placeholder="Navn" autocomplete="username" required>
         <input name="pw" type="password" placeholder="Adgangskode" autocomplete="current-password" required>
         <button class="primary">Log ind</button>

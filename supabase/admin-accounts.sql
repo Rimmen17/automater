@@ -1,4 +1,4 @@
--- 2026-12-06: Automater gets its own admin login (Siemens account), separate from Rimbak.
+-- 2026-12-06: Automater gets its own admin login (Onterra account, name@onterra.example), separate from Rimbak.
 -- Admins are listed in public.automat_admins; public.automat_is_admin() replaces rimbak.is_admin().
 begin;
 
