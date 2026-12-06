@@ -84,3 +84,13 @@ form.login input, .edit input, .edit select { border: 1px solid var(--line); bor
 .edit .check input { width: auto; }
 
 .toast { position: fixed; left: 50%; bottom: calc(96px + var(--safe-b)); transform: translateX(-50%); background: #14202b; color: #fff; padding: 10px 16px; border-radius: 12px; font-size: 14px; z-index: 9; max-width: 90vw; }
+
+/* Long-press number box; no iOS image menu or text selection on product tiles */
+.item, .item img { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+.item img { pointer-events: none; }
+.qty { cursor: pointer; }
+.qtybox { border: 0; border-radius: 18px; padding: 18px; width: min(320px, calc(100vw - 40px)); box-shadow: 0 10px 40px rgba(0,0,0,.3); }
+.qtybox::backdrop { background: rgba(10,20,30,.45); }
+.qtybox .qn { font-weight: 700; font-size: 17px; margin-bottom: 12px; color: var(--brand); }
+.qtybox input { width: 100%; box-sizing: border-box; font-size: 32px; font-weight: 800; text-align: center; padding: 10px; border: 2px solid var(--acc); border-radius: 12px; }
+.qtybox .actions button { min-width: 0; }

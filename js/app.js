@@ -61,22 +61,67 @@ function renderFill() {
   });
   const s = $('.search');
   s.oninput = () => { query = s.value; const pos = s.selectionStart; renderFill(); const n = $('.search'); n.focus(); n.setSelectionRange(pos, pos); };
-  $('#view').querySelectorAll('.grid').forEach(grid => grid.onclick = e => {
-    const el = e.target.closest('.item'); if (!el) return;
-    const id = el.dataset.id;
-    if (e.target.closest('.minus')) cart[id] = Math.max(0, (cart[id] || 0) - 1);
-    else cart[id] = (cart[id] || 0) + 1;
-    if (!cart[id]) delete cart[id];
+  // Sets one product's count and redraws only its card, its group's count and the bar.
+  const setCount = (grid, id, n) => {
+    if (n > 0) cart[id] = Math.min(999, n); else delete cart[id];
     saveCart();
-    el.outerHTML = itemCard(products.find(x => x.id === id));
+    const el = grid.querySelector(`.item[data-id="${CSS.escape(id)}"]`);
+    if (el) el.outerHTML = itemCard(products.find(x => x.id === id));
     const g = groups.find(x => x.group === grid.dataset.g);
     if (g) {   // refresh only the count, so the heading keeps its tap handler
-      const n = g.items.reduce((s, p) => s + (cart[p.id] || 0), 0);
-      grid.previousElementSibling.firstElementChild.innerHTML = esc(g.group) + (n ? `<span class="gc"> · ${n}</span>` : '');
+      const c = g.items.reduce((s, p) => s + (cart[p.id] || 0), 0);
+      grid.previousElementSibling.firstElementChild.innerHTML = esc(g.group) + (c ? `<span class="gc"> · ${c}</span>` : '');
     }
     updateBar();
+  };
+  $('#view').querySelectorAll('.grid').forEach(grid => {
+    // Long-press (about half a second) opens the number box. Its release lands on the open box, so taps
+    // are only ignored while the box is open (no flag that could swallow the next real tap).
+    let timer = null, start = null;
+    const cancel = () => { clearTimeout(timer); timer = null; };
+    grid.onpointerdown = e => {
+      const el = e.target.closest('.item'); if (!el || e.target.closest('.minus')) return;
+      start = [e.clientX, e.clientY];
+      timer = setTimeout(() => { timer = null; askCount(el.dataset.id, n => setCount(grid, el.dataset.id, n)); }, 500);
+    };
+    grid.onpointermove = e => { if (timer && start && Math.hypot(e.clientX - start[0], e.clientY - start[1]) > 10) cancel(); };
+    grid.onpointerup = grid.onpointercancel = grid.onpointerleave = cancel;
+    grid.oncontextmenu = e => { if (e.target.closest('.item')) e.preventDefault(); };
+    grid.onclick = e => {
+      const el = e.target.closest('.item'); if (!el) return;
+      if ($('#qtybox')?.open) return;
+      const id = el.dataset.id;
+      if (e.target.closest('.qty')) return askCount(id, n => setCount(grid, id, n));
+      if (e.target.closest('.minus')) setCount(grid, id, (cart[id] || 0) - 1);
+      else setCount(grid, id, (cart[id] || 0) + 1);
+    };
   });
   updateBar();
+}
+
+// Number box: type how many of one product. done(n) is called on Gem; Annuller changes nothing.
+function askCount(id, done) {
+  const p = products.find(x => x.id === id); if (!p) return;
+  let d = $('#qtybox');
+  if (!d) {
+    d = document.createElement('dialog'); d.id = 'qtybox'; d.className = 'qtybox';
+    d.innerHTML = `<form method="dialog"><div class="qn"></div>
+      <input type="number" inputmode="numeric" pattern="[0-9]*" aria-label="Antal">
+      <div class="actions"><button value="cancel" class="ghost" formnovalidate>Annuller</button><button value="ok" class="primary">Gem</button></div></form>`;
+    document.body.appendChild(d);
+  }
+  const same = p.name.toLowerCase() === p.group_name.toLowerCase();
+  d.querySelector('.qn').textContent = same ? p.name : `${p.group_name} · ${p.name}`;
+  const input = d.querySelector('input');
+  input.value = cart[id] || '';
+  d.onclose = () => {
+    if (d.returnValue !== 'ok') return;
+    const n = parseInt(input.value, 10);
+    done(Number.isFinite(n) && n > 0 ? Math.min(999, n) : 0);
+  };
+  d.returnValue = '';
+  d.showModal();
+  input.focus(); input.select();
 }
 
 function itemCard(p) {
