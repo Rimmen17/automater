@@ -274,7 +274,7 @@ async function renderEdit(editId) {
       <div class="pic">${picture(p)}</div>
       <div class="t">${esc(p.name)}<small>${esc(p.group_name)} · ${p.category === 'drikke' ? 'Drikke' : 'Slik'}${p.active === false ? ' · skjult' : ''}</small></div><span>›</span></div>`;
   $('#view').innerHTML = `
-    <div class="actions" style="margin:0 0 10px"><button class="primary" id="new">+ Ny vare</button><button class="ghost" id="efold">${allFolded ? 'Åbn alle' : 'Fold alle'}</button><button class="ghost" id="out">Log ud</button></div>
+    <div class="actions" style="margin:0 0 10px"><button class="primary" id="new">+ Ny vare</button><button class="ghost" id="efold">${allFolded ? 'Åbn alle' : 'Fold alle'}</button><button class="ghost" id="visits">Besøg: …</button><button class="ghost" id="out">Log ud</button></div>
     ${groups.map((g, i) => `
       <div class="ehead${editFolded.has(g.group) ? ' folded' : ''}" data-g="${esc(g.group)}">
         <button class="etoggle" data-g="${esc(g.group)}" aria-expanded="${!editFolded.has(g.group)}"><span>${esc(g.group)} <span class="ec">· ${g.items.length}</span></span><span class="arr" aria-hidden="true">▾</span></button>
@@ -283,6 +283,12 @@ async function renderEdit(editId) {
       </div>
       <div class="egroup"${editFolded.has(g.group) ? ' hidden' : ''}>${g.items.map(row).join('')}</div>`).join('')}`;
   $('#new').onclick = () => (location.hash = '#rediger/ny');
+  const showVisits = async () => {
+    const b = $('#visits'); if (!b) return;
+    b.textContent = 'Besøg: …';
+    try { b.textContent = 'Besøg: ' + (await db.getVisits()); } catch { b.textContent = 'Besøg: ?'; }
+  };
+  $('#visits').onclick = showVisits; showVisits();
   $('#out').onclick = async () => { await db.signOut(); if (db.isDemo) db.demoAdmin(false); admin = false; renderEdit(); };
   const saveEditFolded = () => localStorage.setItem(EDIT_FOLD_KEY, JSON.stringify([...editFolded]));
   $('#efold').onclick = () => {
@@ -470,6 +476,7 @@ window.addEventListener('pageshow', e => { if (e.persisted) onComeback(); });
 window.addEventListener('hashchange', () => { if (updatePending && !editing()) { location.reload(); return; } route(); });
 (async () => {
   $('#demo').hidden = !db.isDemo;
+  db.bumpVisits();   // count this visit; never blocks the page
   try {
     await reload();
     admin = await db.amAdmin().catch(() => false);   // no signal: just not admin right now

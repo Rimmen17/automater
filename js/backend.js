@@ -97,6 +97,16 @@ export async function amAdmin() {
   const { data: ok, error } = await c.rpc('automat_is_admin');
   return !error && ok === true;
 }
+// Visit counter: every page load adds 1 (open to all); only admins can read the number.
+export async function bumpVisits() {
+  if (demo) return;
+  try { await (await client()).rpc('automat_bump_visits'); } catch { /* no signal: not counted */ }
+}
+export async function getVisits() {
+  if (demo) return 0;
+  return check(await (await client()).rpc('automat_get_visits'));
+}
+
 export const demoAdmin = on => sessionStorage.setItem('automater-demo-admin', on ? '1' : '0');
 
 export async function saveProduct(p) {
