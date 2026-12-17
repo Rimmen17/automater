@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { groupProducts, buildReceipt, totalCount, lineLabel, receiptText, initials, textOn, nameToEmail } from '../js/logic.js';
+import { groupProducts, buildReceipt, totalCount, lineLabel, receiptText, initials, textOn, nameToEmail, periodStart, periodLabel, salesTotals } from '../js/logic.js';
 
 const P = [
   { id: 'a', group_name: 'Pepsi', name: 'Pepsi Max flaske', category: 'drikke', sort: 30 },
@@ -46,4 +46,29 @@ test('login name matches Rimbak', () => {
   assert.equal(nameToEmail(' Christian ', 'familiekalender.example'), 'christian@familiekalender.example');
   assert.equal(nameToEmail('Søren Å', 'x.example'), 'soerenaa@x.example');
   assert.throws(() => nameToEmail('  ', 'x'));
+});
+
+test('period starts: month, calendar quarter, year', () => {
+  const now = new Date(2026, 11, 17, 12, 0);   // 17 Dec 2026
+  assert.deepEqual(periodStart('maaned', now), new Date(2026, 11, 1));
+  assert.deepEqual(periodStart('kvartal', now), new Date(2026, 9, 1));
+  assert.deepEqual(periodStart('aar', now), new Date(2026, 0, 1));
+  assert.deepEqual(periodStart('kvartal', new Date(2026, 2, 31)), new Date(2026, 0, 1));
+  assert.deepEqual(periodStart('kvartal', new Date(2026, 3, 1)), new Date(2026, 3, 1));
+  assert.equal(periodLabel('maaned', now), 'December 2026');
+  assert.equal(periodLabel('kvartal', now), '4. kvartal 2026 (okt-dec)');
+  assert.equal(periodLabel('aar', now), '2026');
+});
+test('sales add up per product inside the period, most first', () => {
+  const R = [
+    { created_at: new Date(2026, 11, 2).toISOString(), items: [{ group: 'Pepsi', name: 'Pepsi glas', qty: 4 }, { group: 'Slik', name: "M&M's", qty: 2 }] },
+    { created_at: new Date(2026, 11, 9).toISOString(), items: [{ group: 'Slik', name: "M&M's", qty: 5 }] },
+    { created_at: new Date(2026, 10, 30).toISOString(), items: [{ group: 'Pepsi', name: 'Pepsi glas', qty: 100 }] },
+  ];
+  const s = salesTotals(R, new Date(2026, 11, 1));
+  assert.equal(s.receipts, 2);
+  assert.equal(s.total, 11);
+  assert.deepEqual(s.rows.map(r => [r.name, r.qty]), [["M&M's", 7], ['Pepsi glas', 4]]);
+  assert.equal(salesTotals(R, new Date(2026, 9, 1)).total, 111);
+  assert.equal(salesTotals([], new Date(2026, 0, 1)).total, 0);
 });

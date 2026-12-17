@@ -1,5 +1,5 @@
 import * as db from './backend.js';
-import { groupProducts, buildReceipt, totalCount, lineLabel, formatDate, receiptText, initials, textOn } from './logic.js';
+import { groupProducts, buildReceipt, totalCount, lineLabel, formatDate, receiptText, initials, textOn, periodStart, periodLabel, salesTotals } from './logic.js';
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -15,6 +15,7 @@ let query = '';
 let admin = false;
 let folded = new Set(JSON.parse(localStorage.getItem(FOLD_KEY) || '[]'));   // group names folded on this phone
 let editFolded = new Set(JSON.parse(localStorage.getItem(EDIT_FOLD_KEY) || '[]'));   // same, for the edit list under the gear
+let soldPeriod = 'maaned';   // Solgt view: 'maaned', 'kvartal' or 'aar'
 
 function saveCart() { localStorage.setItem(CART_KEY, JSON.stringify(cart)); }
 function saveFolded() { localStorage.setItem(FOLD_KEY, JSON.stringify([...folded])); }
@@ -274,6 +275,7 @@ async function renderEdit(editId) {
       <div class="pic">${picture(p)}</div>
       <div class="t">${esc(p.name)}<small>${esc(p.group_name)} · ${p.category === 'drikke' ? 'Drikke' : 'Slik'}${p.active === false ? ' · skjult' : ''}</small></div><span>›</span></div>`;
   $('#view').innerHTML = `
+    <div class="actions" style="margin:0 0 10px"><button class="secondary" id="allr">Totale kvitteringer</button><button class="secondary" id="sold">Solgt</button></div>
     <div class="actions" style="margin:0 0 10px"><button class="primary" id="new">+ Ny vare</button><button class="ghost" id="efold">${allFolded ? 'Åbn alle' : 'Fold alle'}</button><button class="ghost" id="visits">Besøg: …</button><button class="ghost" id="out">Log ud</button></div>
     ${groups.map((g, i) => `
       <div class="ehead${editFolded.has(g.group) ? ' folded' : ''}" data-g="${esc(g.group)}">
@@ -283,6 +285,8 @@ async function renderEdit(editId) {
       </div>
       <div class="egroup"${editFolded.has(g.group) ? ' hidden' : ''}>${g.items.map(row).join('')}</div>`).join('')}`;
   $('#new').onclick = () => (location.hash = '#rediger/ny');
+  $('#allr').onclick = () => (location.hash = '#alle');
+  $('#sold').onclick = () => (location.hash = '#solgt');
   const showVisits = async () => {
     const b = $('#visits'); if (!b) return;
     b.textContent = 'Besøg: …';
@@ -388,6 +392,83 @@ function renderEditForm(id) {
   };
 }
 
+// ---------- Admin: all receipts and sales ----------
+// Only for admins; anyone else is sent to the login under the gear.
+async function needAdmin() {
+  admin = await db.amAdmin().catch(() => false);
+  if (!admin) location.hash = '#rediger';
+  return admin;
+}
+
+async function renderAll() {
+  $('#view').innerHTML = '<div class="empty">Henter…</div>';
+  if (!(await needAdmin())) return;
+  let rows;
+  try { rows = await db.listAllReceipts(); } catch (e) { $('#view').innerHTML = `<div class="empty">Kunne ikke hente: ${esc(e.message)}</div>`; return; }
+  $('#view').innerHTML = `
+    <div class="actions" style="margin:0 0 10px"><button class="ghost" id="toEdit">‹ Varer</button><button class="secondary" id="toSold">Solgt</button></div>
+    <div class="when" style="margin:0 2px 8px">Totale kvitteringer · alle telefoner · ${rows.length} stk.</div>
+    ${rows.length ? `<ul class="hist">${rows.map(r => `
+      <li data-id="${esc(r.id)}"><span>${formatDate(r.created_at)}<br><span class="c">${r.items.reduce((s, it) => s + it.qty, 0)} stk.</span></span><span>›</span></li>`).join('')}</ul>`
+      : '<div class="empty">Ingen kvitteringer endnu.</div>'}`;
+  $('#toEdit').onclick = () => (location.hash = '#rediger');
+  $('#toSold').onclick = () => (location.hash = '#solgt');
+  $('#view').querySelectorAll('.hist li').forEach(li => li.onclick = () => (location.hash = '#alle/' + li.dataset.id));
+}
+
+async function renderAllReceipt(id) {
+  $('#view').innerHTML = '<div class="empty">Henter…</div>';
+  if (!(await needAdmin())) return;
+  let r = null;
+  try { r = await db.getAllReceipt(id); } catch { /* shown below */ }
+  if (!r) { $('#view').innerHTML = '<div class="empty">Kvitteringen findes ikke.</div>'; return; }
+  let html = '', group = null;
+  for (const it of r.items) {
+    if (it.group !== group) { html += `<div class="rgroup">${esc(it.group)}</div>`; group = it.group; }
+    html += `<div class="rline static"><span class="n">${it.qty} ×</span><span>${esc(lineLabel(it.group, it.name))}</span></div>`;
+  }
+  $('#view').innerHTML = `
+    <div class="sheet">
+      <h2>Kvittering</h2>
+      <div class="when">${formatDate(r.created_at)}</div>
+      ${html}
+      <div class="total">I alt ${r.items.reduce((s, it) => s + it.qty, 0)} stk.</div>
+      <div class="actions"><button class="secondary" id="back">‹ Alle kvitteringer</button></div>
+      <div class="actions"><button class="danger" id="del">Slet fra totalen</button></div>
+    </div>`;
+  $('#back').onclick = () => (location.hash = '#alle');
+  $('#del').onclick = async () => {
+    const b = $('#del');
+    if (!b.dataset.armed) { b.dataset.armed = '1'; b.textContent = 'Tryk igen for at slette'; setTimeout(() => { if (b.isConnected) { delete b.dataset.armed; b.textContent = 'Slet fra totalen'; } }, 3000); return; }
+    b.disabled = true;
+    try { await db.deleteAllReceipt(id); toast('Slettet fra totalen'); location.hash = '#alle'; }
+    catch (e) { b.disabled = false; toast(e.message, 4000); }
+  };
+}
+
+async function renderSold() {
+  $('#view').innerHTML = '<div class="empty">Henter…</div>';
+  if (!(await needAdmin())) return;
+  let receipts;
+  try { receipts = await db.listAllReceipts(periodStart('aar')); } catch (e) { $('#view').innerHTML = `<div class="empty">Kunne ikke hente: ${esc(e.message)}</div>`; return; }
+  const draw = () => {
+    const s = salesTotals(receipts, periodStart(soldPeriod));
+    $('#view').innerHTML = `
+      <div class="actions" style="margin:0 0 10px"><button class="ghost" id="toEdit">‹ Varer</button><button class="secondary" id="toAll">Totale kvitteringer</button></div>
+      <div class="tools">${[['maaned', 'Måned'], ['kvartal', 'Kvartal'], ['aar', 'År']].map(([k, l]) => `<button class="chip${k === soldPeriod ? ' on' : ''}" data-p="${k}">${l}</button>`).join('')}</div>
+      <div class="sheet">
+        <h2>Solgt · ${esc(periodLabel(soldPeriod))}</h2>
+        <div class="when">${s.receipts} kvitteringer fra alle telefoner</div>
+        ${s.rows.length ? s.rows.map(r => `<div class="rline static"><span class="n">${r.qty}</span><span>${esc(lineLabel(r.group, r.name))}</span></div>`).join('') : '<div class="empty">Intet solgt i perioden endnu.</div>'}
+        <div class="total">I alt ${s.total} stk.</div>
+      </div>`;
+    $('#toEdit').onclick = () => (location.hash = '#rediger');
+    $('#toAll').onclick = () => (location.hash = '#alle');
+    $('#view').querySelectorAll('.chip[data-p]').forEach(b => b.onclick = () => { soldPeriod = b.dataset.p; draw(); });
+  };
+  draw();
+}
+
 // Phone photos are several MB: scale to 600 px and JPEG before upload.
 function shrink(file) {
   return new Promise((res, rej) => {
@@ -417,22 +498,27 @@ async function reload() {
 function route() {
   const h = location.hash || '#fyld';
   const [view, arg] = h.slice(1).split('/');
-  document.querySelectorAll('.top nav a').forEach(a => a.classList.toggle('on', a.dataset.view === (view === 'kvittering' ? 'historik' : view)));
+  const navOn = view === 'kvittering' ? 'historik' : (view === 'alle' || view === 'solgt') ? 'rediger' : view;
+  document.querySelectorAll('.top nav a').forEach(a => a.classList.toggle('on', a.dataset.view === navOn));
   window.scrollTo(0, 0);
   if (view === 'kvittering' && arg) renderReceipt(arg);
   else if (view === 'historik') renderHistory();
   else if (view === 'rediger') renderEdit(arg);
+  else if (view === 'alle') arg ? renderAllReceipt(arg) : renderAll();
+  else if (view === 'solgt') renderSold();
   else renderFill();
   updateBar();
 }
 
 // ---------- Fresh on comeback ----------
-// When the app comes back on screen (home-screen apps resume instead of reloading), check at most
-// once a minute whether the site's files changed on GitHub and reload if so, and fetch the products
-// again so changes from other phones show. Never while the edit form is open; silent without signal.
+// Products are fetched again every 30 s while the app is on screen and at once when it comes back
+// (home-screen apps resume instead of reloading), so changes from other phones show. Whether the
+// site's files changed on GitHub is checked at most once a minute, and the app reloads if so.
+// Never while the edit form is open or someone is typing; silent without signal.
 const APP_FILES = ['index.html', 'js/app.js', 'js/backend.js', 'js/logic.js', 'js/config.js', 'css/style.css'];
-let runningHash = null, lastCheck = Date.now(), updatePending = false;
+let runningHash = null, lastCheck = Date.now(), updatePending = false, fetching = false;
 const editing = () => (location.hash || '').startsWith('#rediger/');   // product form open
+const typing = () => /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName || '');
 
 // cache 'reload' fetches from the network AND refreshes the browser cache, so the reload that follows
 // gets the new files instead of the up-to-10-minute cached copies.
@@ -447,22 +533,28 @@ function refreshView() {
   const y = window.scrollY;
   if (view === 'historik') renderHistory();
   else if (view === 'rediger') renderEdit();
-  else if (view === 'kvittering') return;   // a receipt never changes; ticks are local
+  else if (view === 'kvittering' || view === 'alle' || view === 'solgt') return;   // admin views refresh when opened
   else renderFill();
   updateBar();
   window.scrollTo(0, y);
 }
 
 async function onComeback() {
-  if (document.visibilityState !== 'visible' || !navigator.onLine) return;
-  if (Date.now() - lastCheck < 60000) return;
-  lastCheck = Date.now();
-  try {
-    if (runningHash && (await siteHash('reload')) !== runningHash) {
-      if (editing()) updatePending = true; else { location.reload(); return; }
-    }
-  } catch { /* no signal: keep what is shown */ }
-  if (editing()) return;
+  if (document.visibilityState !== 'visible' || !navigator.onLine || fetching) return;
+  fetching = true;
+  try { await freshen(); } finally { fetching = false; }
+}
+async function freshen() {
+  if (Date.now() - lastCheck >= 60000) {
+    lastCheck = Date.now();
+    try {
+      if (runningHash && (await siteHash('reload')) !== runningHash) {
+        if (editing()) updatePending = true; else { location.reload(); return; }
+      }
+    } catch { /* no signal: keep what is shown */ }
+  }
+  db.syncReceipts();   // send receipts made without signal
+  if (editing() || typing()) return;
   try {
     const before = JSON.stringify(products);
     await reload();
@@ -472,11 +564,15 @@ async function onComeback() {
 }
 document.addEventListener('visibilitychange', onComeback);
 window.addEventListener('pageshow', e => { if (e.persisted) onComeback(); });
+window.addEventListener('focus', onComeback);
+window.addEventListener('online', onComeback);
+setInterval(onComeback, 30000);
 
 window.addEventListener('hashchange', () => { if (updatePending && !editing()) { location.reload(); return; } route(); });
 (async () => {
   $('#demo').hidden = !db.isDemo;
   db.bumpVisits();   // count this visit; never blocks the page
+  db.syncReceipts();   // receipts made without signal, and once the ones from before 2026-12-17
   try {
     await reload();
     admin = await db.amAdmin().catch(() => false);   // no signal: just not admin right now

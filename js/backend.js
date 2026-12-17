@@ -47,19 +47,55 @@ export async function listProducts() {
   }
 }
 
-// Receipts live only on this phone (Christian, 2026-12-06: one person fills the machines), newest
-// first, at most 200. No signal needed to make, read, tick or delete them.
+// Each phone keeps its own receipts, newest first, at most 200, so making, reading, ticking and
+// deleting needs no signal. Every receipt is also sent to the shared table automat_receipts for
+// the admins (Christian, 2026-12-17). Unsent receipts wait in a queue on the phone (whole receipts,
+// so deleting the phone copy does not lose the sale) and go up when there is signal.
 const RECEIPTS_KEY = 'automater-receipts';
 const MAX_RECEIPTS = 200;
 const loadReceipts = () => JSON.parse(localStorage.getItem(RECEIPTS_KEY) || '[]');
 const saveReceipts = list => localStorage.setItem(RECEIPTS_KEY, JSON.stringify(list.slice(0, MAX_RECEIPTS)));
 
+const UNSENT_KEY = 'automater-unsent';
+const BACKFILL_KEY = 'automater-backfilled';   // receipts made before 2026-12-17 are queued once
+const loadUnsent = () => JSON.parse(localStorage.getItem(UNSENT_KEY) || '[]');
+const saveUnsent = list => localStorage.setItem(UNSENT_KEY, JSON.stringify(list));
+const uuid = () => crypto.randomUUID ? crypto.randomUUID()
+  : '10000000-1000-4000-8000-100000000000'.replace(/[018]/g, c => (c ^ crypto.getRandomValues(new Uint8Array(1))[0] & 15 >> c / 4).toString(16));
+const isUuid = s => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(s);
+
 export async function createReceipt(items) {
-  const id = (crypto.randomUUID ? crypto.randomUUID() : 'r' + Date.now() + Math.random().toString(36).slice(2, 8));
-  const r = { id, created_at: new Date().toISOString(), items };
+  const r = { id: uuid(), created_at: new Date().toISOString(), items };
   saveReceipts([r, ...loadReceipts()]);
+  if (!demo) saveUnsent([...loadUnsent(), r]);
+  syncReceipts();   // in the background; never blocks the receipt
   return r;
 }
+
+// Sends queued receipts. A receipt already on the server (sent before, answer lost) counts as sent.
+let syncing = null;
+export function syncReceipts() {
+  if (demo) return Promise.resolve();
+  return syncing ||= (async () => {
+    try {
+      if (!localStorage.getItem(BACKFILL_KEY)) {
+        const queued = new Set(loadUnsent().map(r => r.id));
+        // Old receipts may have a non-uuid id: give each a fixed server id once, so a resend is a no-op.
+        saveUnsent([...loadUnsent(), ...loadReceipts().filter(r => !queued.has(r.id)).map(r => ({ ...r, sid: isUuid(r.id) ? r.id : uuid() }))]);
+        localStorage.setItem(BACKFILL_KEY, '1');
+      }
+      const c = await client();
+      for (const r of loadUnsent()) {
+        const row = { id: r.sid || r.id, created_at: r.created_at, items: r.items };
+        const { error } = await c.from('automat_receipts').insert(row);
+        if (error && error.code !== '23505') break;   // no signal or refused: try again later
+        saveUnsent(loadUnsent().filter(x => x.id !== r.id));
+      }
+    } catch { /* no signal: try again later */ }
+    finally { syncing = null; }
+  })();
+}
+export const unsentCount = () => loadUnsent().length;
 
 export async function listReceipts(limit = 40) {
   return loadReceipts().slice(0, limit);
@@ -108,6 +144,24 @@ export async function getVisits() {
 }
 
 export const demoAdmin = on => sessionStorage.setItem('automater-demo-admin', on ? '1' : '0');
+
+// All receipts from every phone (admins only), newest first. Demo mode shows this browser's own.
+export async function listAllReceipts(since) {
+  if (demo) return loadReceipts().filter(r => !since || new Date(r.created_at) >= since);
+  let q = (await client()).from('automat_receipts').select('id, created_at, items').order('created_at', { ascending: false }).limit(5000);
+  if (since) q = q.gte('created_at', since.toISOString());
+  return check(await q);
+}
+export async function getAllReceipt(id) {
+  if (demo) return loadReceipts().find(r => r.id === id) || null;
+  const rows = check(await (await client()).from('automat_receipts').select('id, created_at, items').eq('id', id));
+  return rows[0] || null;
+}
+export async function deleteAllReceipt(id) {
+  if (demo) return deleteReceipt(id);
+  const rows = check(await (await client()).from('automat_receipts').delete().eq('id', id).select('id'));
+  if (!rows.length) throw new Error('Ikke slettet (kun admin kan slette).');
+}
 
 export async function saveProduct(p) {
   const row = { group_name: p.group_name, name: p.name, category: p.category, sort: p.sort, color: p.color || null, image_url: p.image_url || null, active: p.active !== false };

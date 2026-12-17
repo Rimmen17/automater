@@ -89,3 +89,38 @@ export function nameToEmail(name, domain) {
   if (!local) throw new Error('Skriv dit navn');
   return `${local}@${domain}`;
 }
+
+// ---------- Sales (admin) ----------
+// Start of the current calendar month, quarter (jan-mar, apr-jun, jul-sep, okt-dec) or year, local time.
+export function periodStart(kind, now = new Date()) {
+  const y = now.getFullYear(), m = now.getMonth();
+  if (kind === 'maaned') return new Date(y, m, 1);
+  if (kind === 'kvartal') return new Date(y, m - (m % 3), 1);
+  return new Date(y, 0, 1);
+}
+
+const MONTH_NAMES = ['januar', 'februar', 'marts', 'april', 'maj', 'juni', 'juli', 'august', 'september', 'oktober', 'november', 'december'];
+export function periodLabel(kind, now = new Date()) {
+  const y = now.getFullYear(), m = now.getMonth();
+  if (kind === 'maaned') return `${MONTH_NAMES[m][0].toUpperCase()}${MONTH_NAMES[m].slice(1)} ${y}`;
+  if (kind === 'kvartal') { const q = Math.floor(m / 3); return `${q + 1}. kvartal ${y} (${MONTHS[q * 3]}-${MONTHS[q * 3 + 2]})`; }
+  return String(y);
+}
+
+// How many of each product the receipts made on or after `from` add up to, most first.
+// Lines are matched by group and name as written on the receipt, so renamed products still count.
+export function salesTotals(receipts, from) {
+  const t = from.getTime(), sums = new Map();
+  let count = 0;
+  for (const r of receipts) {
+    if (new Date(r.created_at).getTime() < t) continue;
+    count++;
+    for (const it of r.items) {
+      const key = it.group + '\u0000' + it.name;
+      const s = sums.get(key) || { group: it.group, name: it.name, qty: 0 };
+      s.qty += it.qty; sums.set(key, s);
+    }
+  }
+  const rows = [...sums.values()].sort((a, b) => b.qty - a.qty || lineLabel(a.group, a.name).localeCompare(lineLabel(b.group, b.name), 'da'));
+  return { rows, receipts: count, total: rows.reduce((s, r) => s + r.qty, 0) };
+}

@@ -1,8 +1,8 @@
 -- Automater (Siemens vending refill). Lives in Krarim's Supabase project (where Rimbak lives
 -- in schema rimbak since 2026-12-06), own tables only. Admins log in with an Onterra account and are
 -- listed in public.automat_admins (supabase/admin-accounts.sql, run 2026-12-06).
--- Everyone with the link may read products. Receipts live only on the phone (Christian, 2026-12-06),
--- so there is no receipts table (removed by supabase/drop-receipts.sql).
+-- Everyone with the link may read products. Receipts: each phone keeps its own, and since 2026-12-17
+-- every receipt is also sent to automat_receipts for the admins (supabase/receipts.sql).
 -- Only accounts in automat_admins (public.automat_is_admin()) may change products and images.
 begin;
 

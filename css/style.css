@@ -104,3 +104,5 @@ form.login input, .edit input, .edit select { border: 1px solid var(--line); bor
 .emove { width: 38px; height: 34px; border: 1px solid var(--line); background: var(--card); border-radius: 10px; font-size: 17px; cursor: pointer; color: var(--ink); }
 .emove:disabled { opacity: .3; cursor: default; }
 .egroup[hidden] { display: none; }
+.rline.static { cursor: default; }
+.bar[hidden] { display: none; }   /* .bar sets display: flex, which would beat the hidden attribute */
