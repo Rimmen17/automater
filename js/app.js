@@ -1,5 +1,5 @@
 import * as db from './backend.js';
-import { groupProducts, buildReceipt, totalCount, lineLabel, formatDate, receiptText, initials, textOn, periodStart, periodLabel, salesTotals } from './logic.js';
+import { groupProducts, buildReceipt, totalCount, lineLabel, formatDate, receiptText, initials, textOn, periodRange, salesTotals } from './logic.js';
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -15,7 +15,7 @@ let query = '';
 let admin = false;
 let folded = new Set(JSON.parse(localStorage.getItem(FOLD_KEY) || '[]'));   // group names folded on this phone
 let editFolded = new Set(JSON.parse(localStorage.getItem(EDIT_FOLD_KEY) || '[]'));   // same, for the edit list under the gear
-let soldPeriod = 'maaned';   // Solgt view: 'maaned', 'kvartal' or 'aar'
+let per = { kind: 'maaned', off: 0 };   // period picker: 'maaned'/'kvartal'/'aar', steps back from now
 
 function saveCart() { localStorage.setItem(CART_KEY, JSON.stringify(cart)); }
 function saveFolded() { localStorage.setItem(FOLD_KEY, JSON.stringify([...folded])); }
@@ -400,19 +400,38 @@ async function needAdmin() {
   return admin;
 }
 
+// Period picker shared by Totale kvitteringer and Solgt: Måned / Kvartal / År, and ‹ › to step
+// through earlier periods. Never past the current period or before the first receipt.
+function periodBar(first) {
+  const r = periodRange(per.kind, per.off);
+  const canBack = first && first < r.from, canFwd = per.off < 0;
+  return `
+    <div class="tools">${[['maaned', 'Måned'], ['kvartal', 'Kvartal'], ['aar', 'År']].map(([k, l]) => `<button class="chip${k === per.kind ? ' on' : ''}" data-p="${k}">${l}</button>`).join('')}</div>
+    <div class="pnav"><button class="pstep" id="pPrev" aria-label="Forrige periode"${canBack ? '' : ' disabled'}>‹</button><strong>${esc(r.label)}</strong><button class="pstep" id="pNext" aria-label="Næste periode"${canFwd ? '' : ' disabled'}>›</button></div>`;
+}
+function wirePeriodBar(redraw) {
+  $('#view').querySelectorAll('.chip[data-p]').forEach(b => b.onclick = () => { if (per.kind !== b.dataset.p) { per = { kind: b.dataset.p, off: 0 }; redraw(); } });
+  $('#pPrev').onclick = () => { per.off--; redraw(); };
+  $('#pNext').onclick = () => { per.off++; redraw(); };
+}
+
 async function renderAll() {
   $('#view').innerHTML = '<div class="empty">Henter…</div>';
   if (!(await needAdmin())) return;
-  let rows;
-  try { rows = await db.listAllReceipts(); } catch (e) { $('#view').innerHTML = `<div class="empty">Kunne ikke hente: ${esc(e.message)}</div>`; return; }
+  const r = periodRange(per.kind, per.off);
+  let rows, first;
+  try { [rows, first] = await Promise.all([db.listAllReceipts(r.from, r.to), db.firstReceiptDate()]); }
+  catch (e) { $('#view').innerHTML = `<div class="empty">Kunne ikke hente: ${esc(e.message)}</div>`; return; }
   $('#view').innerHTML = `
     <div class="actions" style="margin:0 0 10px"><button class="ghost" id="toEdit">‹ Varer</button><button class="secondary" id="toSold">Solgt</button></div>
+    ${periodBar(first)}
     <div class="when" style="margin:0 2px 8px">Totale kvitteringer · alle telefoner · ${rows.length} stk.</div>
-    ${rows.length ? `<ul class="hist">${rows.map(r => `
-      <li data-id="${esc(r.id)}"><span>${formatDate(r.created_at)}<br><span class="c">${r.items.reduce((s, it) => s + it.qty, 0)} stk.</span></span><span>›</span></li>`).join('')}</ul>`
-      : '<div class="empty">Ingen kvitteringer endnu.</div>'}`;
+    ${rows.length ? `<ul class="hist">${rows.map(x => `
+      <li data-id="${esc(x.id)}"><span>${formatDate(x.created_at)}<br><span class="c">${x.items.reduce((s, it) => s + it.qty, 0)} stk.</span></span><span>›</span></li>`).join('')}</ul>`
+      : '<div class="empty">Ingen kvitteringer i perioden.</div>'}`;
   $('#toEdit').onclick = () => (location.hash = '#rediger');
   $('#toSold').onclick = () => (location.hash = '#solgt');
+  wirePeriodBar(renderAll);
   $('#view').querySelectorAll('.hist li').forEach(li => li.onclick = () => (location.hash = '#alle/' + li.dataset.id));
 }
 
@@ -449,24 +468,23 @@ async function renderAllReceipt(id) {
 async function renderSold() {
   $('#view').innerHTML = '<div class="empty">Henter…</div>';
   if (!(await needAdmin())) return;
-  let receipts;
-  try { receipts = await db.listAllReceipts(periodStart('aar')); } catch (e) { $('#view').innerHTML = `<div class="empty">Kunne ikke hente: ${esc(e.message)}</div>`; return; }
-  const draw = () => {
-    const s = salesTotals(receipts, periodStart(soldPeriod));
-    $('#view').innerHTML = `
-      <div class="actions" style="margin:0 0 10px"><button class="ghost" id="toEdit">‹ Varer</button><button class="secondary" id="toAll">Totale kvitteringer</button></div>
-      <div class="tools">${[['maaned', 'Måned'], ['kvartal', 'Kvartal'], ['aar', 'År']].map(([k, l]) => `<button class="chip${k === soldPeriod ? ' on' : ''}" data-p="${k}">${l}</button>`).join('')}</div>
-      <div class="sheet">
-        <h2>Solgt · ${esc(periodLabel(soldPeriod))}</h2>
-        <div class="when">${s.receipts} kvitteringer fra alle telefoner</div>
-        ${s.rows.length ? s.rows.map(r => `<div class="rline static"><span class="n">${r.qty}</span><span>${esc(lineLabel(r.group, r.name))}</span></div>`).join('') : '<div class="empty">Intet solgt i perioden endnu.</div>'}
-        <div class="total">I alt ${s.total} stk.</div>
-      </div>`;
-    $('#toEdit').onclick = () => (location.hash = '#rediger');
-    $('#toAll').onclick = () => (location.hash = '#alle');
-    $('#view').querySelectorAll('.chip[data-p]').forEach(b => b.onclick = () => { soldPeriod = b.dataset.p; draw(); });
-  };
-  draw();
+  const r = periodRange(per.kind, per.off);
+  let receipts, first;
+  try { [receipts, first] = await Promise.all([db.listAllReceipts(r.from, r.to), db.firstReceiptDate()]); }
+  catch (e) { $('#view').innerHTML = `<div class="empty">Kunne ikke hente: ${esc(e.message)}</div>`; return; }
+  const s = salesTotals(receipts, r.from);
+  $('#view').innerHTML = `
+    <div class="actions" style="margin:0 0 10px"><button class="ghost" id="toEdit">‹ Varer</button><button class="secondary" id="toAll">Totale kvitteringer</button></div>
+    ${periodBar(first)}
+    <div class="sheet">
+      <h2>Solgt · ${esc(r.label)}</h2>
+      <div class="when">${s.receipts} ${s.receipts === 1 ? 'kvittering' : 'kvitteringer'} fra alle telefoner</div>
+      ${s.rows.length ? s.rows.map(x => `<div class="rline static"><span class="n">${x.qty}</span><span>${esc(lineLabel(x.group, x.name))}</span></div>`).join('') : '<div class="empty">Intet solgt i perioden.</div>'}
+      <div class="total">I alt ${s.total} stk.</div>
+    </div>`;
+  $('#toEdit').onclick = () => (location.hash = '#rediger');
+  $('#toAll').onclick = () => (location.hash = '#alle');
+  wirePeriodBar(renderSold);
 }
 
 // Phone photos are several MB: scale to 600 px and JPEG before upload.

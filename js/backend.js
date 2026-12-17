@@ -146,11 +146,19 @@ export async function getVisits() {
 export const demoAdmin = on => sessionStorage.setItem('automater-demo-admin', on ? '1' : '0');
 
 // All receipts from every phone (admins only), newest first. Demo mode shows this browser's own.
-export async function listAllReceipts(since) {
-  if (demo) return loadReceipts().filter(r => !since || new Date(r.created_at) >= since);
-  let q = (await client()).from('automat_receipts').select('id, created_at, items').order('created_at', { ascending: false }).limit(5000);
-  if (since) q = q.gte('created_at', since.toISOString());
+// from inclusive, to exclusive; both optional.
+export async function listAllReceipts(from, to) {
+  if (demo) return loadReceipts().filter(r => (!from || new Date(r.created_at) >= from) && (!to || new Date(r.created_at) < to));
+  let q = (await client()).from('automat_receipts').select('id, created_at, items').order('created_at', { ascending: false }).limit(10000);
+  if (from) q = q.gte('created_at', from.toISOString());
+  if (to) q = q.lt('created_at', to.toISOString());
   return check(await q);
+}
+// When the oldest receipt was made (null if none), so the period picker knows how far back to go.
+export async function firstReceiptDate() {
+  if (demo) { const l = loadReceipts(); return l.length ? new Date(Math.min(...l.map(r => +new Date(r.created_at)))) : null; }
+  const rows = check(await (await client()).from('automat_receipts').select('created_at').order('created_at').limit(1));
+  return rows[0] ? new Date(rows[0].created_at) : null;
 }
 export async function getAllReceipt(id) {
   if (demo) return loadReceipts().find(r => r.id === id) || null;

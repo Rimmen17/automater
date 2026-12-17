@@ -99,6 +99,15 @@ export function periodStart(kind, now = new Date()) {
   return new Date(y, 0, 1);
 }
 
+// The period `offset` steps from the current one (0 = now, -1 = the one before): { from, to, label },
+// from inclusive, to exclusive.
+export function periodRange(kind, offset = 0, now = new Date()) {
+  const s = periodStart(kind, now), y = s.getFullYear(), m = s.getMonth();
+  const step = kind === 'maaned' ? 1 : kind === 'kvartal' ? 3 : 12;
+  const from = new Date(y, m + offset * step, 1), to = new Date(y, m + (offset + 1) * step, 1);
+  return { from, to, label: periodLabel(kind, from) };
+}
+
 const MONTH_NAMES = ['januar', 'februar', 'marts', 'april', 'maj', 'juni', 'juli', 'august', 'september', 'oktober', 'november', 'december'];
 export function periodLabel(kind, now = new Date()) {
   const y = now.getFullYear(), m = now.getMonth();

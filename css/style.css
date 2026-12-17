@@ -106,3 +106,7 @@ form.login input, .edit input, .edit select { border: 1px solid var(--line); bor
 .egroup[hidden] { display: none; }
 .rline.static { cursor: default; }
 .bar[hidden] { display: none; }   /* .bar sets display: flex, which would beat the hidden attribute */
+.pnav { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 0 0 12px; background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 6px; }
+.pnav strong { flex: 1; text-align: center; font-size: 16px; }
+.pstep { width: 44px; height: 40px; border: 0; border-radius: 10px; background: var(--brand); color: #fff; font-size: 22px; font-weight: 700; cursor: pointer; }
+.pstep:disabled { background: var(--line); color: var(--mut); cursor: default; }

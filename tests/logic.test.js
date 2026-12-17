@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { groupProducts, buildReceipt, totalCount, lineLabel, receiptText, initials, textOn, nameToEmail, periodStart, periodLabel, salesTotals } from '../js/logic.js';
+import { groupProducts, buildReceipt, totalCount, lineLabel, receiptText, initials, textOn, nameToEmail, periodStart, periodLabel, periodRange, salesTotals } from '../js/logic.js';
 
 const P = [
   { id: 'a', group_name: 'Pepsi', name: 'Pepsi Max flaske', category: 'drikke', sort: 30 },
@@ -71,4 +71,16 @@ test('sales add up per product inside the period, most first', () => {
   assert.deepEqual(s.rows.map(r => [r.name, r.qty]), [["M&M's", 7], ['Pepsi glas', 4]]);
   assert.equal(salesTotals(R, new Date(2026, 9, 1)).total, 111);
   assert.equal(salesTotals([], new Date(2026, 0, 1)).total, 0);
+});
+test('period ranges step back through months, quarters and years', () => {
+  const now = new Date(2026, 11, 17);
+  const m = periodRange('maaned', -1, now);
+  assert.deepEqual([m.from, m.to, m.label], [new Date(2026, 10, 1), new Date(2026, 11, 1), 'November 2026']);
+  assert.equal(periodRange('maaned', -12, now).label, 'December 2025');
+  const q = periodRange('kvartal', -4, now);
+  assert.deepEqual([q.from, q.to, q.label], [new Date(2025, 9, 1), new Date(2026, 0, 1), '4. kvartal 2025 (okt-dec)']);
+  assert.equal(periodRange('kvartal', -1, now).label, '3. kvartal 2026 (jul-sep)');
+  const y = periodRange('aar', -1, now);
+  assert.deepEqual([y.from, y.to, y.label], [new Date(2025, 0, 1), new Date(2026, 0, 1), '2025']);
+  assert.deepEqual(periodRange('aar', 0, now).to, new Date(2027, 0, 1));
 });
