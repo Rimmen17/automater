@@ -238,7 +238,7 @@ async function confirmDelete(btn, id, done) {
 
 // ---------- Rediger ----------
 async function renderEdit(editId) {
-  admin = await db.amAdmin();
+  admin = await db.amAdmin().catch(() => false);   // no signal: show the login instead of hanging
   if (!admin) {
     $('#view').innerHTML = `
       <form class="login">
@@ -593,11 +593,12 @@ window.addEventListener('hashchange', () => { if (updatePending && !editing()) {
   db.syncReceipts();   // receipts made without signal, and once the ones from before 2026-12-17
   try {
     await reload();
-    admin = await db.amAdmin().catch(() => false);   // no signal: just not admin right now
   } catch (e) {
     $('#view').innerHTML = `<div class="empty">Kunne ikke hente varerne: ${esc(e.message)}</div>`;
     return;
   }
   route();
+  // In the background: the admin pages check for themselves when opened, so the start never waits on it.
+  db.withTimeout(db.amAdmin(), 5000).then(a => (admin = a), () => {});
   siteHash('default').then(h => (runningHash = h)).catch(() => {});
 })();

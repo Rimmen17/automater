@@ -6,11 +6,17 @@ let sb = null;
 const demo = !config.supabaseUrl;
 const DEMO_KEY = 'automater-demo';
 
+// 2026-12-21: on a weak signal a request could hang forever and leave the page blank, even with the
+// products saved on the phone. Every network step at start now has a time limit (then: saved copy).
+export const withTimeout = (p, ms) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error('Ingen forbindelse')), ms))]);
+
+let sbLoad = null;   // the library is loaded once; a slow or failed load is tried again next time
 async function client() {
   if (sb) return sb;
-  const { createClient } = await import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/+esm');
-  sb = createClient(config.supabaseUrl, config.supabaseAnonKey, { auth: { storageKey: config.storageKey } });
-  return sb;
+  sbLoad ||= import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/+esm')
+    .then(({ createClient }) => (sb ||= createClient(config.supabaseUrl, config.supabaseAnonKey, { auth: { storageKey: config.storageKey } })))
+    .catch(e => { sbLoad = null; throw e; });
+  return withTimeout(sbLoad, 6000);
 }
 
 async function demoState() {
@@ -37,7 +43,7 @@ const PRODUCTS_CACHE = 'automater-products-cache';
 export async function listProducts() {
   if (demo) return (await demoState()).products;
   try {
-    const rows = check(await (await client()).from('automat_products').select('*').order('sort'));
+    const rows = check(await withTimeout((async () => (await client()).from('automat_products').select('*').order('sort'))(), 8000));
     localStorage.setItem(PRODUCTS_CACHE, JSON.stringify(rows));
     return rows;
   } catch (e) {
