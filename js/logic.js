@@ -116,6 +116,19 @@ export function periodLabel(kind, now = new Date()) {
   return String(y);
 }
 
+// Splits the Solgt rows into drinks and sweets for the printed sheet. Receipts hold no category, so it
+// comes from the product list: same group and name, else same name, else same group, else 'andet'.
+export function byCategory(rows, products) {
+  const find = r => products.find(p => p.group_name === r.group && p.name === r.name)
+    || products.find(p => p.name === r.name) || products.find(p => p.group_name === r.group);
+  const out = [['drikke', 'Drikke'], ['slik', 'Slik og snacks'], ['andet', 'Andre varer']].map(([key, title]) => ({ key, title, rows: [], total: 0 }));
+  for (const r of rows) {
+    const c = find(r)?.category, g = out.find(x => x.key === c) || out[2];
+    g.rows.push(r); g.total += r.qty;
+  }
+  return out.filter(g => g.rows.length);
+}
+
 // How many of each product the receipts made on or after `from` add up to, most first.
 // Lines are matched by group and name as written on the receipt, so renamed products still count.
 export function salesTotals(receipts, from) {

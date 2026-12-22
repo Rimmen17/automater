@@ -1,5 +1,5 @@
 import * as db from './backend.js';
-import { groupProducts, buildReceipt, totalCount, lineLabel, formatDate, receiptText, initials, textOn, periodRange, salesTotals } from './logic.js';
+import { groupProducts, buildReceipt, totalCount, lineLabel, formatDate, receiptText, initials, textOn, periodRange, salesTotals, byCategory } from './logic.js';
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -465,7 +465,34 @@ async function renderAllReceipt(id) {
   };
 }
 
+const dropPrintSheet = () => document.querySelector('#print-sheet')?.remove();
+// Prints the chosen period as a plain A4 sheet (Christian, 2026-12-22). No prices: the app has none.
+// The title becomes the file name when it is saved as PDF.
+function printSold(s, label, running) {
+  dropPrintSheet();
+  const el = document.createElement('section');
+  el.id = 'print-sheet';
+  el.innerHTML = `
+    <h1>Indkøbsoversigt: ${esc(label)}</h1>
+    <p>Automaterne · Udskrevet ${formatDate(new Date().toISOString())} · ${s.receipts} ${s.receipts === 1 ? 'kvittering' : 'kvitteringer'}${running ? ' · Perioden er ikke slut endnu' : ''}</p>
+    <table>
+      <thead><tr><th>Vare</th><th class="q">Antal</th><th class="b">Bestilt</th></tr></thead>
+      ${byCategory(s.rows, products).map(g => `<tbody>
+        <tr class="cat"><th>${esc(g.title)}</th><th class="q">${g.total}</th><th></th></tr>
+        ${g.rows.map(x => `<tr><td>${esc(lineLabel(x.group, x.name))}</td><td class="q">${x.qty}</td><td class="b"><i></i></td></tr>`).join('')}</tbody>`).join('')}
+      <tbody><tr class="sum"><th>I alt</th><th class="q">${s.total}</th><th></th></tr></tbody>
+    </table>
+    <p class="note">Antal fyldt op i automaterne i perioden, ikke lagerbeholdning. Ikke et regnskabsbilag.</p>`;
+  document.body.append(el);
+  const title = document.title;
+  document.title = 'Indkøbsoversigt ' + label;
+  addEventListener('afterprint', () => { document.title = title; }, { once: true });
+  addEventListener('hashchange', dropPrintSheet, { once: true });
+  window.print();
+}
+
 async function renderSold() {
+  dropPrintSheet();
   $('#view').innerHTML = '<div class="empty">Henter…</div>';
   if (!(await needAdmin())) return;
   const r = periodRange(per.kind, per.off);
@@ -479,9 +506,11 @@ async function renderSold() {
     <div class="sheet">
       <h2>Solgt · ${esc(r.label)}</h2>
       <div class="when">${s.receipts} ${s.receipts === 1 ? 'kvittering' : 'kvitteringer'} fra alle telefoner</div>
+      ${s.rows.length ? '<div class="actions" style="margin:0 0 6px"><button class="secondary" id="print">Udskriv indkøbsoversigt</button></div>' : ''}
       ${s.rows.length ? s.rows.map(x => `<div class="rline static"><span class="n">${x.qty}</span><span>${esc(lineLabel(x.group, x.name))}</span></div>`).join('') : '<div class="empty">Intet solgt i perioden.</div>'}
       <div class="total">I alt ${s.total} stk.</div>
     </div>`;
+  if ($('#print')) $('#print').onclick = () => printSold(s, r.label, per.off === 0);
   $('#toEdit').onclick = () => (location.hash = '#rediger');
   $('#toAll').onclick = () => (location.hash = '#alle');
   wirePeriodBar(renderSold);

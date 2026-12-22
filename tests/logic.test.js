@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { groupProducts, buildReceipt, totalCount, lineLabel, receiptText, initials, textOn, nameToEmail, periodStart, periodLabel, periodRange, salesTotals } from '../js/logic.js';
+import { groupProducts, buildReceipt, totalCount, lineLabel, receiptText, initials, textOn, nameToEmail, periodStart, periodLabel, periodRange, salesTotals, byCategory } from '../js/logic.js';
 
 const P = [
   { id: 'a', group_name: 'Pepsi', name: 'Pepsi Max flaske', category: 'drikke', sort: 30 },
@@ -102,4 +102,12 @@ test('fetchAllPages gets every row, also past 1,000', async () => {
 });
 test('fetchAllPages passes an error on', async () => {
   await assert.rejects(fetchAllPages(async () => ({ data: null, error: { message: 'nej' }, count: null })), /nej/);
+});
+
+test('byCategory splits sold rows into drinks, sweets and the rest', () => {
+  const rows = [{ group: 'Pepsi', name: 'Pepsi lime', qty: 7 }, { group: 'Gajol', name: 'Omdøbt', qty: 5 }, { group: 'Ny gruppe', name: 'Sort', qty: 4 }, { group: 'Væk', name: 'Væk', qty: 1 }];
+  const g = byCategory(rows, P);
+  assert.deepEqual(g.map(x => [x.key, x.total, x.rows.length]), [['drikke', 7, 1], ['slik', 9, 2], ['andet', 1, 1]]);
+  assert.equal(g.reduce((s, x) => s + x.total, 0), 17);
+  assert.deepEqual(byCategory([], P), []);
 });
