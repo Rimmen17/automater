@@ -13,7 +13,7 @@
   "category": "drikke",
   "sort": 1020,
   "color": "#3d7fb8",
-  "image_url": null
+  "image_url": "img/pepsi-pepsi-glas.jpg"
  },
  {
   "group_name": "Pepsi",
@@ -30,6 +30,14 @@
   "sort": 1040,
   "color": "#3d7fb8",
   "image_url": "img/pepsi-pepsi-max-glas.jpg"
+ },
+ {
+  "group_name": "Pepsi",
+  "name": "Pepsi Max dåse",
+  "category": "drikke",
+  "sort": 1045,
+  "color": "#2b2b2b",
+  "image_url": "img/pepsi-pepsi-max-daase.jpg"
  },
  {
   "group_name": "Pepsi",
@@ -85,7 +93,7 @@
   "category": "drikke",
   "sort": 2050,
   "color": "#d63031",
-  "image_url": null
+  "image_url": "img/faxe-kondi-glas-med-sukker.jpg"
  },
  {
   "group_name": "Faxe Kondi",
@@ -93,7 +101,7 @@
   "category": "drikke",
   "sort": 2060,
   "color": "#2b2b2b",
-  "image_url": null
+  "image_url": "img/faxe-kondi-glas-uden-sukker.jpg"
  },
  {
   "group_name": "Faxe Kondi",
@@ -117,7 +125,7 @@
   "category": "drikke",
   "sort": 3010,
   "color": "#2fa84f",
-  "image_url": "img/booster-bister-groen.jpg"
+  "image_url": "img/booster-original.jpg"
  },
  {
   "group_name": "Booster",
@@ -141,7 +149,7 @@
   "category": "drikke",
   "sort": 3040,
   "color": "#f2c230",
-  "image_url": null
+  "image_url": "img/booster-pineapple.jpg"
  },
  {
   "group_name": "Booster",
@@ -149,7 +157,7 @@
   "category": "drikke",
   "sort": 3050,
   "color": "#7fc8f0",
-  "image_url": null
+  "image_url": "img/booster-twisted-ice.jpg"
  },
  {
   "group_name": "Booster",
@@ -165,7 +173,7 @@
   "category": "drikke",
   "sort": 3070,
   "color": "#f2d230",
-  "image_url": null
+  "image_url": "img/booster-lemon.jpg"
  },
  {
   "group_name": "Red Bull",
@@ -203,23 +211,40 @@
   "group_name": "Cocio",
   "name": "Cocio",
   "category": "drikke",
-  "sort": 6010,
+  "sort": 5525,
   "color": "#3d7fb8",
-  "image_url": "img/cocio-cocio.jpg"
+  "image_url": "img/cocio-cocio.jpg",
+  "active": false
  },
  {
   "group_name": "Cocio",
-  "name": "Små brun",
+  "name": "Cocio",
   "category": "drikke",
-  "sort": 6020,
+  "sort": 6022,
   "color": "#7a4a2a",
   "image_url": "img/cocio-smaa-brun.jpg"
+ },
+ {
+  "group_name": "Cocio",
+  "name": "Ice Coffee Espresso",
+  "category": "drikke",
+  "sort": 6030,
+  "color": "#7a4a2a",
+  "image_url": "img/cocio-ice-coffee-espresso.jpg"
+ },
+ {
+  "group_name": "Cocio",
+  "name": "Ice Coffee Vanilje",
+  "category": "drikke",
+  "sort": 6040,
+  "color": "#e9dcc0",
+  "image_url": "img/cocio-ice-coffee-vanilje.jpg"
  },
  {
   "group_name": "Ice tea",
   "name": "Lemon",
   "category": "drikke",
-  "sort": 7010,
+  "sort": 6520,
   "color": "#f2d230",
   "image_url": "img/ice-tea-lemon.jpg"
  },
@@ -245,7 +270,7 @@
   "category": "drikke",
   "sort": 8020,
   "color": "#e9e6df",
-  "image_url": null
+  "image_url": "img/faxe-kondi-sport-hvid.jpg"
  },
  {
   "group_name": "Faxe Kondi Sport",
@@ -253,7 +278,7 @@
   "category": "drikke",
   "sort": 8030,
   "color": "#2f6fd6",
-  "image_url": "img/faxe-kondi-sport-blaa.jpg"
+  "image_url": "img/faxe-kondi-sport-razz.jpg"
  },
  {
   "group_name": "Tørst",
@@ -288,6 +313,14 @@
   "image_url": "img/egekilde-citrus.jpg"
  },
  {
+  "group_name": "Egekilde",
+  "name": "Hvid med brus",
+  "category": "drikke",
+  "sort": 10020,
+  "color": "#e9e6df",
+  "image_url": "img/egekilde-hvid.jpg"
+ },
+ {
   "group_name": "Vitamindrik",
   "name": "Gul",
   "category": "drikke",
@@ -309,7 +342,23 @@
   "category": "drikke",
   "sort": 11030,
   "color": "#8e44ad",
-  "image_url": null
+  "image_url": "img/vitamindrik-lilla.jpg"
+ },
+ {
+  "group_name": "Vitamindrik",
+  "name": "Rød",
+  "category": "drikke",
+  "sort": 11040,
+  "color": "#d63031",
+  "image_url": "img/vitamindrik-roed.jpg"
+ },
+ {
+  "group_name": "Vitamindrik",
+  "name": "Klar",
+  "category": "drikke",
+  "sort": 11050,
+  "color": "#e9e6df",
+  "image_url": "img/vitamindrik-klar.jpg"
  },
  {
   "group_name": "Elektrolyt",
@@ -336,10 +385,34 @@
   "image_url": "img/arla-protein-jordbaer.jpg"
  },
  {
-  "group_name": "Kakao",
-  "name": "Kakao",
+  "group_name": "Juice og kakao",
+  "name": "Blandet juice og kakao",
+  "category": "drikke",
+  "sort": 14005,
+  "color": "#f28a30",
+  "image_url": "img/mix-juice-kakao.jpg"
+ },
+ {
+  "group_name": "Juice og kakao",
+  "name": "Æblejuice",
+  "category": "drikke",
+  "sort": 14007,
+  "color": "#7cc242",
+  "image_url": "img/juice-aeble.jpg"
+ },
+ {
+  "group_name": "Juice og kakao",
+  "name": "Appelsinjuice",
   "category": "drikke",
   "sort": 14010,
+  "color": "#f28a30",
+  "image_url": "img/juice-appelsin.jpg"
+ },
+ {
+  "group_name": "Juice og kakao",
+  "name": "Kakao",
+  "category": "drikke",
+  "sort": 14015,
   "color": "#7a4a2a",
   "image_url": "img/kakao-kakao.jpg"
  },
@@ -349,7 +422,15 @@
   "category": "drikke",
   "sort": 15010,
   "color": "#f28a30",
-  "image_url": null
+  "image_url": "img/aqua-d-or-appelsin.jpg"
+ },
+ {
+  "group_name": "Aqua d'Or",
+  "name": "Fersken",
+  "category": "drikke",
+  "sort": 15020,
+  "color": "#f5a05a",
+  "image_url": "img/aqua-d-or-fersken.jpg"
  },
  {
   "group_name": "Frem",
@@ -357,7 +438,7 @@
   "category": "drikke",
   "sort": 16010,
   "color": "#2f6fd6",
-  "image_url": null
+  "image_url": "img/frem-blaa.jpg"
  },
  {
   "group_name": "Frem",
@@ -365,7 +446,7 @@
   "category": "drikke",
   "sort": 16020,
   "color": "#f0a040",
-  "image_url": null
+  "image_url": "img/frem-abrikos.jpg"
  },
  {
   "group_name": "Frem",
@@ -373,7 +454,7 @@
   "category": "drikke",
   "sort": 16030,
   "color": "#d63031",
-  "image_url": null
+  "image_url": "img/frem-roed.jpg"
  },
  {
   "group_name": "Frem",
@@ -381,7 +462,7 @@
   "category": "drikke",
   "sort": 16040,
   "color": "#2fa84f",
-  "image_url": null
+  "image_url": "img/frem-groen.jpg"
  },
  {
   "group_name": "Frem",
@@ -389,7 +470,7 @@
   "category": "drikke",
   "sort": 16050,
   "color": "#f2c230",
-  "image_url": null
+  "image_url": "img/frem-ananas.jpg"
  },
  {
   "group_name": "Chips",
@@ -448,100 +529,229 @@
   "image_url": "img/chips-2-america.jpg"
  },
  {
-  "group_name": "Slik",
+  "group_name": "Chokolade",
+  "name": "Blandet chokolade",
+  "category": "slik",
+  "sort": 19005,
+  "color": "#7a4a2a",
+  "image_url": "img/mix-chokolade.jpg"
+ },
+ {
+  "group_name": "Chokolade",
   "name": "KitKat",
   "category": "slik",
   "sort": 19010,
   "color": "#b8603d",
-  "image_url": "img/slik-kitkat.jpg"
+  "image_url": "img/chokolade-kitkat.jpg"
  },
  {
-  "group_name": "Slik",
-  "name": "Vingummi",
+  "group_name": "Chokolade",
+  "name": "Snickers",
   "category": "slik",
   "sort": 19020,
+  "color": "#7a4a2a",
+  "image_url": "img/chokolade-snickers.jpg"
+ },
+ {
+  "group_name": "Chokolade",
+  "name": "Mars",
+  "category": "slik",
+  "sort": 19030,
+  "color": "#7a4a2a",
+  "image_url": "img/chokolade-mars.jpg"
+ },
+ {
+  "group_name": "Chokolade",
+  "name": "Twix",
+  "category": "slik",
+  "sort": 19040,
+  "color": "#7a4a2a",
+  "image_url": "img/chokolade-twix.jpg"
+ },
+ {
+  "group_name": "Chokolade",
+  "name": "Lion",
+  "category": "slik",
+  "sort": 19050,
+  "color": "#7a4a2a",
+  "image_url": "img/chokolade-lion.jpg"
+ },
+ {
+  "group_name": "Chokolade",
+  "name": "Yankie",
+  "category": "slik",
+  "sort": 19060,
+  "color": "#7a4a2a",
+  "image_url": "img/chokolade-yankie.jpg"
+ },
+ {
+  "group_name": "Chokolade",
+  "name": "Holly",
+  "category": "slik",
+  "sort": 19070,
+  "color": "#7a4a2a",
+  "image_url": "img/chokolade-holly.jpg"
+ },
+ {
+  "group_name": "Chokolade",
+  "name": "Dumle Snacks",
+  "category": "slik",
+  "sort": 19080,
+  "color": "#7a4a2a",
+  "image_url": "img/chokolade-dumle-snacks.jpg"
+ },
+ {
+  "group_name": "Chokolade",
+  "name": "M&M's Choco",
+  "category": "slik",
+  "sort": 19090,
+  "color": "#7a4a2a",
+  "image_url": "img/chokolade-mms-choco.jpg"
+ },
+ {
+  "group_name": "Chokolade",
+  "name": "M&M's Peanut",
+  "category": "slik",
+  "sort": 19100,
+  "color": "#b8603d",
+  "image_url": "img/chokolade-mms-peanut.jpg"
+ },
+ {
+  "group_name": "Slikposer",
+  "name": "Blandede slikposer",
+  "category": "slik",
+  "sort": 19505,
+  "color": "#b8603d",
+  "image_url": "img/mix-slikposer.jpg"
+ },
+ {
+  "group_name": "Slikposer",
+  "name": "Vingummi",
+  "category": "slik",
+  "sort": 19510,
   "color": "#b8603d",
   "image_url": "img/slik-vingummi.jpg"
  },
  {
-  "group_name": "Slik",
+  "group_name": "Slikposer",
   "name": "Dracula",
   "category": "slik",
-  "sort": 19030,
+  "sort": 19520,
   "color": "#b8603d",
-  "image_url": null
+  "image_url": "img/slik-dracula.jpg"
  },
  {
-  "group_name": "Slik",
+  "group_name": "Slikposer",
   "name": "Dumle pose",
   "category": "slik",
-  "sort": 19040,
+  "sort": 19530,
   "color": "#b8603d",
   "image_url": "img/slik-dumle-pose.jpg"
  },
  {
-  "group_name": "Slik",
+  "group_name": "Slikposer",
   "name": "Werther's",
   "category": "slik",
-  "sort": 19050,
+  "sort": 19540,
   "color": "#b8603d",
   "image_url": "img/slik-werther-s.jpg"
  },
  {
-  "group_name": "Slik",
-  "name": "Chokolade",
+  "group_name": "Slikposer",
+  "name": "Lossepladsen",
   "category": "slik",
-  "sort": 19060,
+  "sort": 19550,
   "color": "#b8603d",
-  "image_url": null
+  "image_url": "img/slik-lossepladsen.jpg"
+ },
+ {
+  "group_name": "Slikposer",
+  "name": "Matador mix",
+  "category": "slik",
+  "sort": 19560,
+  "color": "#b8603d",
+  "image_url": "img/slik-matador-mix.jpg"
+ },
+ {
+  "group_name": "Slikposer",
+  "name": "Skipper mix",
+  "category": "slik",
+  "sort": 19570,
+  "color": "#2f6fd6",
+  "image_url": "img/slikposer-skipper-mix.jpg"
+ },
+ {
+  "group_name": "Slikposer",
+  "name": "Nørregade",
+  "category": "slik",
+  "sort": 19580,
+  "color": "#d98032",
+  "image_url": "img/mix-noerregade.jpg"
+ },
+ {
+  "group_name": "Slikposer",
+  "name": "Guld Karameller",
+  "category": "slik",
+  "sort": 19590,
+  "color": "#7a4a2a",
+  "image_url": "img/slikposer-guld-karameller.jpg"
+ },
+ {
+  "group_name": "Slikposer",
+  "name": "Toffee lakrids",
+  "category": "slik",
+  "sort": 19600,
+  "color": "#b8603d",
+  "image_url": "img/toffee-og-dumle-toffee-lakrids.jpg"
+ },
+ {
+  "group_name": "Slikposer",
+  "name": "Toffee blandet",
+  "category": "slik",
+  "sort": 19610,
+  "color": "#b8603d",
+  "image_url": "img/toffee-og-dumle-toffee-blandet.jpg"
+ },
+ {
+  "group_name": "Slikposer",
+  "name": "Dumle",
+  "category": "slik",
+  "sort": 19620,
+  "color": "#b8603d",
+  "image_url": "img/toffee-og-dumle-dumle.jpg",
+  "active": false
  },
  {
   "group_name": "Slik",
   "name": "Spunk grøn",
   "category": "slik",
-  "sort": 19070,
+  "sort": 19900,
   "color": "#2fa84f",
   "image_url": "img/slik-spunk-groen.jpg"
  },
  {
   "group_name": "Slik",
-  "name": "Lossepladsen",
+  "name": "Spunk sort",
   "category": "slik",
-  "sort": 19080,
-  "color": "#b8603d",
-  "image_url": "img/slik-lossepladsen.jpg"
+  "sort": 19910,
+  "color": "#2b2b2b",
+  "image_url": "img/slik-spunk-sort.jpg"
  },
  {
   "group_name": "Slik",
-  "name": "Matador mix",
+  "name": "Super Flyers",
   "category": "slik",
-  "sort": 19090,
-  "color": "#b8603d",
-  "image_url": "img/slik-matador-mix.jpg"
+  "sort": 19920,
+  "color": "#2f6fd6",
+  "image_url": "img/slik-super-flyers.jpg"
  },
  {
-  "group_name": "Toffee og Dumle",
-  "name": "Toffee lakrids",
+  "group_name": "Konfekt mix",
+  "name": "Konfekt mix",
   "category": "slik",
-  "sort": 20010,
-  "color": "#b8603d",
-  "image_url": "img/toffee-og-dumle-toffee-lakrids.jpg"
- },
- {
-  "group_name": "Toffee og Dumle",
-  "name": "Dumle",
-  "category": "slik",
-  "sort": 20020,
-  "color": "#b8603d",
-  "image_url": "img/toffee-og-dumle-dumle.jpg"
- },
- {
-  "group_name": "Toffee og Dumle",
-  "name": "Toffee blandet",
-  "category": "slik",
-  "sort": 20030,
-  "color": "#b8603d",
-  "image_url": "img/toffee-og-dumle-toffee-blandet.jpg"
+  "sort": 21005,
+  "color": "#ff5fa2",
+  "image_url": "img/konfekt-mix-konfekt-mix.jpg"
  },
  {
   "group_name": "Konfekt mix",
@@ -569,11 +779,11 @@
  },
  {
   "group_name": "Konfekt mix",
-  "name": "Dracula",
+  "name": "Karamel hits",
   "category": "slik",
   "sort": 21040,
-  "color": "#b8603d",
-  "image_url": null
+  "color": "#7a4a2a",
+  "image_url": "img/konfekt-mix-karamel-hits.jpg"
  },
  {
   "group_name": "Corny Big",
@@ -680,6 +890,14 @@
   "image_url": "img/fisherman-s-friend-sort.jpg"
  },
  {
+  "group_name": "Fisherman's Friend",
+  "name": "Lyserød",
+  "category": "slik",
+  "sort": 24050,
+  "color": "#ff5fa2",
+  "image_url": "img/fisherman-s-friend-lyseroed.jpg"
+ },
+ {
   "group_name": "Gajol",
   "name": "Blå",
   "category": "slik",
@@ -693,7 +911,7 @@
   "category": "slik",
   "sort": 25020,
   "color": "#f2c230",
-  "image_url": null
+  "image_url": "img/gajol-gul.jpg"
  },
  {
   "group_name": "Gajol",
@@ -701,7 +919,7 @@
   "category": "slik",
   "sort": 25030,
   "color": "#2b2b2b",
-  "image_url": null
+  "image_url": "img/gajol-sort.jpg"
  },
  {
   "group_name": "Gajol",
@@ -709,6 +927,6 @@
   "category": "slik",
   "sort": 25040,
   "color": "#2fa84f",
-  "image_url": null
+  "image_url": "img/gajol-groen.jpg"
  }
 ]
