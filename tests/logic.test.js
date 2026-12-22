@@ -84,3 +84,22 @@ test('period ranges step back through months, quarters and years', () => {
   assert.deepEqual([y.from, y.to, y.label], [new Date(2025, 0, 1), new Date(2026, 0, 1), '2025']);
   assert.deepEqual(periodRange('aar', 0, now).to, new Date(2027, 0, 1));
 });
+
+// Supabase never sends more than 1,000 rows at a time (here `cap`), whatever is asked for.
+const { fetchAllPages } = await import('../js/backend.js');
+const server = (n, cap = 1000) => {
+  const all = Array.from({ length: n }, (_, i) => ({ id: 'r' + i }));
+  const page = async (start, end) => { page.calls++; return { data: all.slice(start, Math.min(end + 1, start + cap)), error: null, count: n }; };
+  page.calls = 0;
+  return page;
+};
+test('fetchAllPages gets every row, also past 1,000', async () => {
+  for (const [n, calls] of [[0, 1], [3, 1], [1000, 1], [1001, 2], [2500, 3]]) {
+    const page = server(n), rows = await fetchAllPages(page);
+    assert.equal(rows.length, n); assert.equal(new Set(rows.map(r => r.id)).size, n); assert.equal(page.calls, calls);
+  }
+  assert.equal((await fetchAllPages(server(1095, 400))).length, 1095);
+});
+test('fetchAllPages passes an error on', async () => {
+  await assert.rejects(fetchAllPages(async () => ({ data: null, error: { message: 'nej' }, count: null })), /nej/);
+});

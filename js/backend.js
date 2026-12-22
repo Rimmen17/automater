@@ -151,14 +151,32 @@ export async function getVisits() {
 
 export const demoAdmin = on => sessionStorage.setItem('automater-demo-admin', on ? '1' : '0');
 
+// Supabase answers with at most 1,000 rows, so fetch page after page until all rows are here.
+// page(start, end) must return { data, error, count }. The id check drops a row that moved to the
+// next page because a new receipt came in meanwhile.
+export async function fetchAllPages(page, size = 1000) {
+  const rows = new Map();
+  for (let start = 0; ;) {
+    const res = await page(start, start + size - 1);
+    const data = check(res);
+    for (const r of data) rows.set(r.id, r);
+    start += data.length;
+    if (!data.length || start >= res.count) return [...rows.values()];
+  }
+}
+
 // All receipts from every phone (admins only), newest first. Demo mode shows this browser's own.
 // from inclusive, to exclusive; both optional.
 export async function listAllReceipts(from, to) {
   if (demo) return loadReceipts().filter(r => (!from || new Date(r.created_at) >= from) && (!to || new Date(r.created_at) < to));
-  let q = (await client()).from('automat_receipts').select('id, created_at, items').order('created_at', { ascending: false }).limit(10000);
-  if (from) q = q.gte('created_at', from.toISOString());
-  if (to) q = q.lt('created_at', to.toISOString());
-  return check(await q);
+  const c = await client();
+  return fetchAllPages((start, end) => {
+    let q = c.from('automat_receipts').select('id, created_at, items', { count: 'exact' })
+      .order('created_at', { ascending: false }).order('id').range(start, end);
+    if (from) q = q.gte('created_at', from.toISOString());
+    if (to) q = q.lt('created_at', to.toISOString());
+    return q;
+  });
 }
 // When the oldest receipt was made (null if none), so the period picker knows how far back to go.
 export async function firstReceiptDate() {
