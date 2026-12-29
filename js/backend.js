@@ -137,7 +137,14 @@ export async function amAdmin() {
   const { data } = await c.auth.getSession();
   if (!data.session) return false;
   const { data: ok, error } = await c.rpc('automat_is_admin');
+  if (!error && ok === true) reportSeen();
   return !error && ok === true;
+}
+// Tells the App Dashboard that this person opened this app (supabase/app-seen.sql in the dashboard
+// repository). Never shows an error: the site works the same without it.
+export async function reportSeen() {
+  if (document.visibilityState !== 'visible') return;
+  try { await (await client()).rpc('app_seen', { p_app: 'automater' }); } catch { /* no signal: not counted */ }
 }
 // Visit counter: every page load adds 1 (open to all); only admins can read the number.
 export async function bumpVisits() {

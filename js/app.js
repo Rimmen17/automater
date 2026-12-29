@@ -610,6 +610,7 @@ async function freshen() {
   } catch { /* no signal: keep what is shown */ }
 }
 document.addEventListener('visibilitychange', onComeback);
+document.addEventListener('visibilitychange', () => { if (admin) db.reportSeen?.(); });
 window.addEventListener('pageshow', e => { if (e.persisted) onComeback(); });
 window.addEventListener('focus', onComeback);
 window.addEventListener('online', onComeback);
